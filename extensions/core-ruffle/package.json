@@ -51,11 +51,11 @@
   "devDependencies": {
     "@types/mustache": "^4.2.3",
     "@types/node": "18.x",
-    "@typescript-eslint/eslint-plugin": "^5.21.0",
-    "@typescript-eslint/parser": "^5.21.0",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/parser": "^8.74.0",
     "esbuild": "0.20.2",
-    "eslint": "^8.14.0",
-    "gulp": "^4.0.2",
+    "eslint": "^10.16.0",
+    "gulp": "^5.0.1",
     "gulp-zip": "^5.0.2",
     "merge-stream": "^2.0.0",
     "typescript": "^4.6.4"
