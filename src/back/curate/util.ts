@@ -2,149 +2,27 @@ import { axios } from '@back/dns';
 import { ApiEmitter } from '@back/extensions/ApiEmitter';
 import { genContentTree } from '@back/rust';
 import { BackState } from '@back/types';
-import { serveFile } from '@back/util/FileServer';
 import { uuid } from '@back/util/uuid';
 import { fixSlashes } from '@shared/Util';
 import { BackOut } from '@shared/back/types';
 import { CURATIONS_FOLDER_WORKING } from '@shared/constants';
 import { getContentFolderByKey } from '@shared/curate/util';
 import { GamePropSuggestions } from '@shared/interfaces';
-import { LangContainer } from '@shared/lang';
-import { AddAppCuration, CurationFpfssInfo, CurationState, CurationWarnings, LoadedCuration } from 'flashpoint-launcher';
+import { getGameDataFilename } from '@shared/utils/misc';
+import { AddAppCuration, CurationState, CurationWarnings, LangContainer, LoadedCuration } from 'flashpoint-launcher';
 import * as fs from 'fs-extra';
-import * as http from 'http';
-import { Progress } from 'node-7z';
-import * as path from 'path';
+import * as path from 'node:path';
 import { checkAndDownloadGameData, extractFullPromise, fpDatabase } from '..';
 import { getCurationFpfssInfo } from './fpfss';
 import { loadCurationIndexImage } from './parse';
 import { readCurationMeta } from './read';
 import { saveCuration } from './write';
 
-const whitelistedBaseFiles = ['logo.png', 'ss.png'];
-
 export type GetCurationFileFunc = (folder: string, relativePath: string) => string;
 
 export type UpdateCurationFileFunc = (folder: string, relativePath: string, data: Buffer) => Promise<void>;
 
 export type RemoveCurationFileFunc = (folder: string, relativePath: string) => Promise<void>;
-
-export const onFileServerRequestPostCuration =
-  async (pathname: string, url: URL, req: http.IncomingMessage, res: http.ServerResponse, tempCurationsPath: string, onNewCuration: (filePath: string, fpfssInfo: CurationFpfssInfo | null, onProgress?: (progress: Progress) => void) => Promise<CurationState>) => {
-    if (req.method === 'POST') {
-      const chunks: any[] = [];
-      req.on('data', (chunk) => {
-        chunks.push(chunk);
-      });
-      req.on('error', (error) => {
-        log.error('Curate', `Failure in request! ${error.toString()}`);
-        res.writeHead(500);
-        res.end();
-      });
-      req.on('end', async () => {
-        const data = Buffer.concat(chunks);
-        const randomFilePath = path.join(tempCurationsPath, `${uuid()}.7z`);
-        await fs.promises.mkdir(path.dirname(randomFilePath), { recursive: true });
-        await fs.promises.writeFile(randomFilePath, data);
-        await onNewCuration(randomFilePath, null)
-          .then(() => {
-            res.writeHead(200);
-            res.end();
-          })
-          .catch((error) => {
-            log.error('Curate', `Failed to load curation archive! ${error.toString()}`);
-            res.writeHead(500);
-            res.end();
-          })
-          .finally(() => {
-            fs.promises.unlink(randomFilePath);
-          });
-      });
-    } else {
-      res.writeHead(400);
-      res.end();
-    }
-  };
-
-export const onFileServerRequestCurationFile =
-  async (pathname: string, url: URL, req: http.IncomingMessage, res: http.ServerResponse, getCurationFilePath: GetCurationFileFunc, onUpdateCurationFile: UpdateCurationFileFunc, onRemoveCurationFile: RemoveCurationFileFunc, curationsRootPath: string) => {
-    const splitPath = pathname.split('/');
-    // Find theme associated with the path (/curation/<folder>/<relativePath>)
-    const folder = splitPath.length > 0 ? splitPath[0] : '';
-    const relativePath = fixSlashes(splitPath.length > 1 ? splitPath.slice(1).join('/') : '');
-
-    const curationRoot = path.resolve(curationsRootPath, folder);
-    const resolvedPath = path.resolve(curationRoot, relativePath);
-
-    if (!resolvedPath.startsWith(curationRoot + path.sep) && resolvedPath !== curationRoot) {
-      res.writeHead(403);
-      res.end();
-      return;
-    }
-
-    // Make sure we're in the content folder
-    if (whitelistedBaseFiles.includes(relativePath) || relativePath.startsWith('content/')) {
-      switch (req.method) {
-        case 'DELETE': {
-          onRemoveCurationFile(folder, relativePath)
-            .then(() => {
-              res.writeHead(200);
-              res.end();
-            })
-            .catch(() => {
-              res.writeHead(500);
-              res.end();
-            });
-          break;
-        }
-        case 'POST':
-        case 'PUT': {
-          const chunks: any[] = [];
-          req.on('data', (chunk) => {
-            chunks.push(chunk);
-          });
-          req.on('end', async () => {
-            const data = Buffer.concat(chunks);
-            await onUpdateCurationFile(folder, relativePath, data);
-            res.writeHead(200);
-            res.end();
-          });
-          break;
-        }
-        case 'GET':
-        default: {
-          const filePath = getCurationFilePath(folder, relativePath);
-          try {
-            const stat = await fs.promises.stat(filePath);
-            if (stat.isDirectory()) {
-              // Return file list as json
-              const folderIndex = await fs.promises.readdir(filePath, { withFileTypes: true });
-              res.write(JSON.stringify({
-                type: 'folderIndex',
-                files: folderIndex.filter(dirent => dirent.isFile()).map(d => d.name),
-                folders: folderIndex.filter(dirent => dirent.isDirectory()).map(d => d.name)
-              }));
-              res.end();
-            } else if (stat.isFile()) {
-              serveFile(req, res, filePath);
-            }
-          } catch (err: any) {
-            if (err.code === 'ENOENT') {
-              res.writeHead(404);
-            } else {
-              res.writeHead(500);
-              log.error('Launcher', `Error stating curation file of ${folder} - ${relativePath}\n${err}`);
-            }
-            res.end();
-          }
-          break;
-        }
-      }
-    } else {
-      res.writeHead(403);
-      res.end();
-    }
-  };
 
 export async function genCurationWarnings(curation: LoadedCuration, fpPath: string, suggestions: GamePropSuggestions, strings: LangContainer['curate'], onWillGenCurationWarnings: ApiEmitter<{ curation: LoadedCuration, warnings: CurationWarnings }>): Promise<CurationWarnings> {
   const warns: CurationWarnings = {
@@ -261,10 +139,6 @@ function invalidLaunchCommandWarnings(folderPath: string, launchCommand: string)
 }
 
 export async function loadCurationFolder(rootPath: string, folderName: string, state: BackState) {
-  const resolvedFolder = path.resolve(rootPath, folderName);
-  if (!resolvedFolder.startsWith(path.resolve(rootPath) + path.sep)) {
-    throw new Error('Invalid folder name');
-  }
   const parsedMeta = await readCurationMeta(path.join(rootPath, folderName), state.platformAppPaths);
   if (parsedMeta) {
     const loadedCuration: LoadedCuration = {
@@ -280,19 +154,13 @@ export async function loadCurationFolder(rootPath: string, folderName: string, s
     const alreadyImported = (await fpDatabase.findGame(loadedCuration.uuid)) !== null;
     const curation: CurationState = {
       ...loadedCuration,
+      contentRequested: false,
       alreadyImported,
       warnings: await genCurationWarnings(loadedCuration, state.config.flashpointPath, state.suggestions, state.languageContainer.curate, state.apiEmitters.curations.onWillGenCurationWarnings)
     };
     // Try and load fpfss data
     curation.fpfssInfo = await getCurationFpfssInfo(path.join(rootPath, folderName));
     state.loadedCurations.push(curation);
-    genContentTree(getContentFolderByKey(folderName, state.config.flashpointPath)).then((contentTree) => {
-      const curationIdx = state.loadedCurations.findIndex((c) => c.folder === folderName);
-      if (curationIdx >= 0) {
-        state.loadedCurations[curationIdx].contents = contentTree;
-        state.socketServer.broadcast(BackOut.CURATE_CONTENTS_CHANGE, folderName, contentTree);
-      }
-    });
   }
 }
 
@@ -301,10 +169,6 @@ export async function duplicateCuration(srcFolder: string, state: BackState): Pr
   // Copy curation to a new folder
   const rootPath = path.join(state.config.flashpointPath, CURATIONS_FOLDER_WORKING);
   const srcPath = path.join(rootPath, srcFolder);
-  const resolvedSrc = path.resolve(srcPath);
-  if (!resolvedSrc.startsWith(path.resolve(rootPath) + path.sep)) {
-    throw new Error('Invalid source folder');
-  }
   await fs.promises.access(srcPath, fs.constants.R_OK);
   const destFolder = uuid();
   const destPath = path.join(rootPath, destFolder);
@@ -317,9 +181,10 @@ export async function duplicateCuration(srcFolder: string, state: BackState): Pr
     state.loadedCurations[curationIdx].game.title = state.loadedCurations[curationIdx].game.title ? state.loadedCurations[curationIdx].game.title + ' - Copy' : '? - Copy';
     // Give it a unique UUID
     state.loadedCurations[curationIdx].uuid = uuid();
-    // Notify frontend of new curation
-    state.socketServer.broadcast(BackOut.CURATE_LIST_CHANGE, [state.loadedCurations[curationIdx]]);
   }
+
+  // Notify frontend of new curation
+  state.socketServer.broadcast(BackOut.CURATE_LIST_CHANGE, [state.loadedCurations[curationIdx]]);
 
   return destFolder;
 }
@@ -338,194 +203,119 @@ function isValidDate(str: string): boolean {
   return (/^\d{4}(-(0?[1-9]|1[012])(-(0?[1-9]|[12][0-9]|3[01]))?)?$/).test(str);
 }
 
-export async function makeCurationFromGame(state: BackState, gameId: string, skipDataPack?: boolean, taskId?: string): Promise<string | undefined> {
-  try {
-    const game = await fpDatabase.findGame(gameId);
-    const folder = uuid();
-    if (game) {
-      if (taskId) {
-        state.socketServer.broadcast(BackOut.UPDATE_TASK, {
-          id: taskId,
-          status: 'Preparing curation...',
-          progress: 0.1
+export async function makeCurationFromGame(state: BackState, gameId: string, skipDataPack?: boolean): Promise<string | undefined> {
+  const game = await fpDatabase.findGame(gameId);
+  const folder = uuid();
+  if (game) {
+    const curPath = path.join(state.config.flashpointPath, CURATIONS_FOLDER_WORKING, folder);
+    await fs.promises.mkdir(curPath, { recursive: true });
+    const contentFolder = path.join(curPath, 'content');
+    await fs.promises.mkdir(contentFolder, { recursive: true });
+
+    const imagesRoot = path.join(state.config.flashpointPath, state.preferences.imageFolderPath);
+    // Copy images (download from remote if does not exist)
+    const logoPath = path.join(imagesRoot, game.logoPath);
+    await fs.access(logoPath, fs.constants.F_OK)
+    .then(() => {
+      // Copy existing image
+      return fs.copyFile(logoPath, path.join(curPath, 'logo.png'));
+    })
+    .catch(async () => {
+      // Download fresh image
+      const destPath = path.join(curPath, 'logo.png');
+      const url = new URL(game.logoPath, state.preferences.onDemandBaseUrl);
+      const writer = fs.createWriteStream(destPath);
+      await axios.get(url.href, {
+        responseType: 'stream',
+      }).then((response) => {
+        return new Promise<void>((resolve, reject) => {
+          response.data.pipe(writer);
+          writer.on('error', reject);
+          writer.on('close', resolve);
         });
-      }
-
-      const curPath = path.join(state.config.flashpointPath, CURATIONS_FOLDER_WORKING, folder);
-      await fs.promises.mkdir(curPath, { recursive: true });
-      const contentFolder = path.join(curPath, 'content');
-      await fs.promises.mkdir(contentFolder, { recursive: true });
-
-      if (taskId) {
-        state.socketServer.broadcast(BackOut.UPDATE_TASK, {
-          id: taskId,
-          status: 'Copying existing data...',
-          progress: 0.3
-        });
-      }
-
-      const imagesRoot = path.join(state.config.flashpointPath, state.preferences.imageFolderPath);
-      // Copy images (download from remote if does not exist)
-      const logoPath = path.join(imagesRoot, game.logoPath);
-      await fs.access(logoPath, fs.constants.F_OK)
-        .then(() => {
-          // Copy existing image
-          return fs.copyFile(logoPath, path.join(curPath, 'logo.png'));
-        })
-        .catch(async () => {
-          // Download fresh image
-          const destPath = path.join(curPath, 'logo.png');
-          const url = new URL(game.logoPath, state.preferences.onDemandBaseUrl);
-          const baseHost = new URL(state.preferences.onDemandBaseUrl).host;
-          if (url.host !== baseHost) {
-            throw new Error(`Image URL host mismatch: ${url.host}`);
-          }
-          const writer = fs.createWriteStream(destPath);
-          await axios.get(url.href, {
-            responseType: 'stream',
-          }).then((response) => {
-            return new Promise<void>((resolve, reject) => {
-              response.data.pipe(writer);
-              writer.on('error', reject);
-              writer.on('close', resolve);
-            });
-          });
-        });
-
-      const screenshotPath = path.join(imagesRoot, game.screenshotPath);
-      await fs.access(screenshotPath, fs.constants.F_OK)
-        .then(() => {
-          // Copy existing image
-          return fs.copyFile(screenshotPath, path.join(curPath, 'ss.png'));
-        })
-        .catch(async () => {
-          // Download fresh image
-          const destPath = path.join(curPath, 'ss.png');
-          const url = new URL(game.screenshotPath, state.preferences.onDemandBaseUrl);
-          const baseHost = new URL(state.preferences.onDemandBaseUrl).host;
-          if (url.host !== baseHost) {
-            throw new Error(`Image URL host mismatch: ${url.host}`);
-          }
-          const writer = fs.createWriteStream(destPath);
-          await axios.get(url.href, {
-            responseType: 'stream',
-          }).then((response) => {
-            return new Promise<void>((resolve, reject) => {
-              response.data.pipe(writer);
-              writer.on('error', reject);
-              writer.on('close', resolve);
-            });
-          });
-        });
-
-      // Extract active data pack if exists
-      if (game.activeDataId) {
-        if (taskId) {
-          state.socketServer.broadcast(BackOut.UPDATE_TASK, {
-            id: taskId,
-            status: 'Extracting data pack...',
-            progress: 0.5
-          });
-        }
-
-        await checkAndDownloadGameData(game.activeDataId);
-        const activeData = await fpDatabase.findGameDataById(game.activeDataId);
-        if (activeData && activeData.path && !skipDataPack) {
-          // Extract data pack into curation folder
-          const dataPath = path.join(state.config.flashpointPath, state.preferences.dataPacksFolderPath, activeData.path);
-          await extractFullPromise([dataPath, curPath, { $bin: state.sevenZipPath }]);
-          // Clean up content.json file from extracted data pack
-          await fs.unlink(path.join(curPath, 'content.json'))
-            .catch(() => { /** Probably doesn't exist */ });
-          log.debug('Launcher', 'Make Curation From Game - Found and extracted data pack into curation folder');
-        }
-        if (activeData) {
-          // Update curation meta fields with saved
-          (game as any).applicationPath = activeData.applicationPath;
-          (game as any).launchCommand = activeData.launchCommand;
-          (game as any).mountParameters = activeData.parameters || '';
-        }
-      } else {
-        (game as any).applicationPath = game.legacyApplicationPath;
-        (game as any).launchCommand = game.legacyLaunchCommand;
-        log.debug('Launcher', 'Make Curation From Game - Game has no active data');
-      }
-
-      const data: LoadedCuration = {
-        folder,
-        uuid: game.id,
-        group: '',
-        fpfssInfo: null,
-        game: {
-          ...game,
-          tags: game.detailedTags,
-          platforms: game.detailedPlatforms,
-        },
-        addApps: game.addApps ? game.addApps.map<AddAppCuration>(a => {
-          return {
-            key: uuid(),
-            heading: a.name,
-            applicationPath: a.applicationPath,
-            launchCommand: a.launchCommand
-          };
-        }) : [],
-        thumbnail: await loadCurationIndexImage(path.join(curPath, 'logo.png')),
-        screenshot: await loadCurationIndexImage(path.join(curPath, 'ss.png'))
-      };
-      const curation: CurationState = {
-        ...data,
-        alreadyImported: true,
-        warnings: await genCurationWarnings(data, state.config.flashpointPath, state.suggestions, state.languageContainer.curate, state.apiEmitters.curations.onWillGenCurationWarnings),
-      };
-
-      if (taskId) {
-        state.socketServer.broadcast(BackOut.UPDATE_TASK, {
-          id: taskId,
-          status: 'Finalizing curation...',
-          progress: 0.9
-        });
-      }
-
-      await saveCuration(curPath, curation);
-      state.loadedCurations.push(curation);
-
-      // Let contents update without blocking
-      genContentTree(getContentFolderByKey(folder, state.config.flashpointPath))
-        .then((contentTree) => {
-          const idx = state.loadedCurations.findIndex(c => c.folder === folder);
-          if (idx > -1) {
-            state.loadedCurations[idx].contents = contentTree;
-            state.socketServer.broadcast(BackOut.CURATE_CONTENTS_CHANGE, folder, contentTree);
-          }
-        });
-
-      // Send back responses
-      state.socketServer.broadcast(BackOut.CURATE_LIST_CHANGE, [curation]);
-
-      // Mark curation task as finished
-      if (taskId) {
-        state.socketServer.broadcast(BackOut.UPDATE_TASK, {
-          id: taskId,
-          status: '',
-          progress: 1,
-          finished: true
-        });
-      }
-
-      return curation.folder;
-    }
-  } catch (error) {
-    log.error('Launcher', `Make Curation From Game failed: ${error instanceof Error ? error.message : String(error)}`);
-
-    if (taskId) {
-      state.socketServer.broadcast(BackOut.UPDATE_TASK, {
-        id: taskId,
-        status: 'Failed to create curation',
-        finished: true,
-        error: error instanceof Error ? error.message : String(error)
       });
+    });
+
+    const screenshotPath = path.join(imagesRoot, game.screenshotPath);
+    await fs.access(screenshotPath, fs.constants.F_OK)
+    .then(() => {
+      // Copy existing image
+      return fs.copyFile(screenshotPath, path.join(curPath, 'ss.png'));
+    })
+    .catch(async () => {
+      // Download fresh image
+      const destPath = path.join(curPath, 'ss.png');
+      const url = new URL(game.screenshotPath, state.preferences.onDemandBaseUrl);
+      const writer = fs.createWriteStream(destPath);
+      await axios.get(url.href, {
+        responseType: 'stream',
+      }).then((response) => {
+        return new Promise<void>((resolve, reject) => {
+          response.data.pipe(writer);
+          writer.on('error', reject);
+          writer.on('close', resolve);
+        });
+      });
+    });
+
+    // Extract active data pack if exists
+    if (game.activeDataId) {
+      await checkAndDownloadGameData(game.activeDataId);
+      const activeData = await fpDatabase.findGameDataById(game.activeDataId);
+      if (activeData && activeData.presentOnDisk && !skipDataPack) {
+        // Extract data pack into curation folder
+        const dataPath = path.join(state.config.flashpointPath, state.preferences.dataPacksFolderPath, getGameDataFilename(activeData));
+        await extractFullPromise([dataPath, curPath, { $bin: state.sevenZipPath }]);
+        // Clean up content.json file from extracted data pack
+        await fs.unlink(path.join(curPath, 'content.json'))
+        .catch(() => { /** Probably doesn't exist */ });
+        log.debug('Launcher', 'Make Curation From Game - Found and extracted data pack into curation folder');
+      }
+      if (activeData) {
+        // Update curation meta fields with saved
+        (game as any).applicationPath = activeData.applicationPath;
+        (game as any).launchCommand = activeData.launchCommand;
+        (game as any).mountParameters = activeData.parameters || '';
+      }
+    } else {
+      (game as any).applicationPath = game.legacyApplicationPath;
+      (game as any).launchCommand = game.legacyLaunchCommand;
+      log.debug('Launcher', 'Make Curation From Game - Game has no active data');
     }
-    throw error;
+
+    const data: LoadedCuration = {
+      folder,
+      uuid: game.id,
+      group: '',
+      fpfssInfo: null,
+      game: {
+        ...game,
+        tags: game.detailedTags,
+        platforms: game.detailedPlatforms,
+      },
+      addApps: game.addApps ? game.addApps.map<AddAppCuration>(a => {
+        return {
+          key: uuid(),
+          heading: a.name,
+          applicationPath: a.applicationPath,
+          launchCommand: a.launchCommand
+        };
+      }) : [],
+      thumbnail: await loadCurationIndexImage(path.join(curPath, 'logo.png')),
+      screenshot: await loadCurationIndexImage(path.join(curPath, 'ss.png'))
+    };
+    const curation: CurationState = {
+      ...data,
+      contentRequested: false,
+      alreadyImported: true,
+      warnings: await genCurationWarnings(data, state.config.flashpointPath, state.suggestions, state.languageContainer.curate, state.apiEmitters.curations.onWillGenCurationWarnings),
+    };
+    await saveCuration(curPath, curation);
+    state.loadedCurations.push(curation);
+
+    // Send back responses
+    state.socketServer.broadcast(BackOut.CURATE_LIST_CHANGE, [curation]);
+    return curation.folder;
   }
 }
 

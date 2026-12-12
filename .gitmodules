@@ -1,6 +1,4 @@
 [submodule "extern/7zip-bin"]
 	path = extern/7zip-bin
 	url = https://github.com/ollm/7zip-bin-full.git
-[submodule "docs/api"]
-	path = docs/api
-	url = https://github.com/FlashpointProject/launcher_ApiDocs.git
+

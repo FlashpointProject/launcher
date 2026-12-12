@@ -2,7 +2,7 @@ import { readJsonFile } from '@shared/Util';
 import * as Coerce from '@shared/utils/Coerce';
 import { IObjectParserProp, ObjectParser } from '@shared/utils/ObjectParser';
 import { uuid } from '@shared/utils/uuid';
-import * as path from 'path';
+import * as path from 'node:path';
 import { UpgradeStageState } from '../interfaces';
 import { UpgradeStage } from './types';
 

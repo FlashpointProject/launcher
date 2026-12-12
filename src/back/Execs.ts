@@ -2,7 +2,7 @@ import { ExecMapping } from '@shared/interfaces';
 import { parseVarStr, readJsonFile } from '@shared/Util';
 import * as Coerce from '@shared/utils/Coerce';
 import { IObjectParserProp, ObjectParser } from '@shared/utils/ObjectParser';
-import * as path from 'path';
+import * as path from 'node:path';
 
 const { str } = Coerce;
 

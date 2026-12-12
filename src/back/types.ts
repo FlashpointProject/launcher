@@ -1,12 +1,9 @@
 import { MultiZipReader } from '@fparchive/multi-zip-reader';
-import { BackInit, ComponentStatus } from '@shared/back/types';
-import { AppConfigData, AppExtConfigData } from '@shared/config/interfaces';
-import { PlatformAppPathSuggestions } from '@shared/curate/types';
-import { ExecMapping, GamePropSuggestions, IBackProcessInfo, INamedBackProcessInfo } from '@shared/interfaces';
-import { LangContainer, LangFile } from '@shared/lang';
-import { ILogEntry } from '@shared/Log/interface';
+import { BackInit } from '@shared/back/types';
+import { ExecMapping, GamePropSuggestions, INamedBackProcessInfo } from '@shared/interfaces';
 import { OpenDialogOptions, OpenExternalOptions, SaveDialogOptions } from 'electron';
 import { EventEmitter } from 'events';
+import { FastifyInstance } from 'fastify';
 import * as flashpoint from 'flashpoint-launcher';
 import { Game, GameOrderBy, GameOrderReverse, TagCategory, ViewGame } from 'flashpoint-launcher';
 import { IncomingMessage, ServerResponse } from 'http';
@@ -20,36 +17,39 @@ import { InstancedAbortController } from './InstancedAbortController';
 import { ManagedChildProcess } from './ManagedChildProcess';
 import { SocketServer } from './SocketServer';
 import { EventQueue } from './util/EventQueue';
-import { FileServer } from './util/FileServer';
+import { ISimpleDownloader } from './util/FileServer';
 import { FolderWatcher } from './util/FolderWatcher';
 import { LogFile } from './util/LogFile';
 
 /** Contains most state for the back process. */
 export type BackState = {
   // @TODO Write comments for these properties
+  startTime: number;
   readyForInit: boolean;
   ignoreQuit: boolean; // Ignore quit calls from renderer
   runInit: boolean;
   isExit: boolean;
   isDev: boolean;
+  isElectron: boolean;
+  updateInProgress: boolean;
   verbose: boolean;
   socketServer: SocketServer;
+  curationsReady: boolean;
   downloader: Downloader;
-  fileServer: FileServer;
   fileServerPort: number;
+  onDemandImageDownloader: ISimpleDownloader;
+  fileServer: FastifyInstance;
   fileServerDownloads: {
     queue: ImageDownloadItem[];
     current: ImageDownloadItem[];
   };
   preferences: flashpoint.AppPreferencesData;
-  config: AppConfigData;
-  extConfig: AppExtConfigData;
+  config: flashpoint.AppConfigData;
+  extConfig: flashpoint.AppExtConfigData;
   configFolder: string;
   exePath: string;
   localeCode: string;
   rawFlashpointPath: string;
-  version: string;
-  versionStr: string;
   suggestions: GamePropSuggestions;
   logFile: LogFile;
   customVersion?: string,
@@ -58,14 +58,13 @@ export type BackState = {
   isHandling: boolean;
   init: { [key in BackInit]: boolean; };
   initEmitter: InitEmitter;
-  queries: Record<string, BackQueryChache>;
-  log: ILogEntry[];
+  log: flashpoint.ILogEntry[];
   serviceInfo?: ServiceFileData;
   services: Map<string, ManagedChildProcess>;
   languageWatcher: FolderWatcher;
   languageQueue: EventQueue;
-  languages: LangFile[];
-  languageContainer: LangContainer;
+  languages: flashpoint.LangFile[];
+  languageContainer: flashpoint.LangContainer;
   readonly themeState: ThemeState;
   playlists: flashpoint.Playlist[];
   execMappings: ExecMapping[];
@@ -79,13 +78,15 @@ export type BackState = {
   sevenZipPath: string;
   /** All currently loaded curations. */
   loadedCurations: flashpoint.CurationState[];
+  /** List of curation template files */
+  curationTemplates: string[];
   /** Most recent app paths that were fetched from the database (cached in the back so it's available for the curation stuff /obelisk). */
-  platformAppPaths: PlatformAppPathSuggestions;
+  platformAppPaths: flashpoint.PlatformAppPathSuggestions;
   writeLocks: number;
   prefsQueue: EventQueue;
   logsWindowProc?: ManagedChildProcess;
   pathVar?: string;
-  componentStatuses: ComponentStatus[];
+  componentStatuses: flashpoint.ComponentStatus[];
   newDialogEvents: EventEmitter;
   resolveDialogEvents: EventEmitter;
   downloadController: InstancedAbortController;
@@ -135,9 +136,9 @@ export type ServiceFileData = {
   /** Processes to run as background services. */
   daemon: INamedBackProcessInfo[];
   /** Processes to run before the launcher starts. */
-  start: IBackProcessInfo[];
+  start: flashpoint.IBackProcessInfo[];
   /** Processes to run when the launcher closes. */
-  stop: IBackProcessInfo[];
+  stop: flashpoint.IBackProcessInfo[];
   /** Files to watch and run continuous logging on */
   watch: string[];
 };
@@ -170,7 +171,7 @@ export type TagsFile = {
   tags: flashpoint.Tag[];
 }
 
-export type ShowMessageBoxFunc = (options: flashpoint.DialogStateTemplate) => Promise<string>;
+export type ShowMessageBoxFunc = (options: flashpoint.DialogStateTemplate) => string;
 export type ShowMessageBoxBroadcastFunc = (options: flashpoint.DialogStateTemplate) => void;
 export type ShowSaveDialogFunc = (options: SaveDialogOptions) => Promise<string | undefined>;
 export type ShowOpenDialogFunc = (options: OpenDialogOptions) => Promise<string[] | undefined>;
@@ -202,8 +203,10 @@ export type ApiEmittersState = Readonly<{
     onDidInstallGameData: ApiEmitter<flashpoint.GameData>;
     onDidUninstallGameData: ApiEmitter<flashpoint.GameData>;
     onWillImportCuration: ApiEmitter<flashpoint.CurationImportState>;
+    onInterceptGetGame: ApiEmitter<flashpoint.Game>;
   }>,
   curations: Readonly <{
+    onCurationsReady: ApiEmitter<void>,
     onDidCurationListChange: ApiEmitter<{ added?: flashpoint.CurationState[], removed?: string[] }>;
     onDidCurationChange: ApiEmitter<flashpoint.CurationState>;
     onWillGenCurationWarnings: ApiEmitter<{
