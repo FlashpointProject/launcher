@@ -507,12 +507,12 @@ export function RightBrowseSidebar(props: RightBrowseSidebarProps) {
       template.push({
         type: 'button',
         label: allStrings.menu.viewThumbnailInFolder,
-        onClick: () => { window.electronAPI?.showItemInFolder(getGameImagePath(game.logoPath, imageFolderPath).replace(/\//g, '\\')); },
+        onClick: () => { window.electronAPI?.showItemInFolder(getGameImagePath(game.logoPath, imageFolderPath)); },
       });
       template.push({
         type: 'button',
         label: allStrings.menu.viewScreenshotInFolder,
-        onClick: () => { window.electronAPI?.showItemInFolder(getGameImagePath(game.screenshotPath, imageFolderPath).replace(/\//g, '\\')); },
+        onClick: () => { window.electronAPI?.showItemInFolder(getGameImagePath(game.screenshotPath, imageFolderPath)); },
       });
       if (template.length > 0) {
         event.preventDefault();
