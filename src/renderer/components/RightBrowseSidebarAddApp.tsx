@@ -5,6 +5,8 @@ import { CheckBox } from './CheckBox';
 import { ConfirmElement, ConfirmElementArgs } from './ConfirmElement';
 import { InputField } from './InputField';
 import { OpenIcon } from './OpenIcon';
+import { useContextMenu } from '@renderer/hooks/useContextMenu';
+import { getPointer } from '@renderer/context/MenuContext';
 
 export type RightBrowseSidebarAddAppProps = {
   /** Additional Application to show and edit */
@@ -35,6 +37,7 @@ export function RightBrowseSidebarAddApp(props: RightBrowseSidebarAddAppProps) {
   const { addApp, editDisabled, onDelete, onLaunch, onEdit } = props;
   const allStrings = useLocalization();
   const strings = allStrings.browse;
+  const { openMenu } = useContextMenu();
 
   const wrapOnTextChange = (func: (addApp: AdditionalApp, text: string) => void) => {
     return (event: React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>) => {
@@ -73,7 +76,18 @@ export function RightBrowseSidebarAddApp(props: RightBrowseSidebarAddAppProps) {
   return (
     <div className='browse-right-sidebar__additional-application'>
       {/* Title & Launch Button */}
-      <div className='browse-right-sidebar__row browse-right-sidebar__row--additional-applications-name'>
+      <div
+        className='browse-right-sidebar__row browse-right-sidebar__row--additional-applications-name'
+        onContextMenu={(event) => {
+          openMenu({
+            items: [{
+              type: 'button',
+              label: allStrings.menu.copyAdditionalApplicationUUID,
+              onClick: () => { navigator.clipboard.writeText(addApp.id); },
+              enabled: true
+            }]
+          }, getPointer(event));
+        }}>
         <InputField
           text={addApp.name}
           placeholder={strings.noName}
