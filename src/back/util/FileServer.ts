@@ -24,6 +24,9 @@ const fileServerPluginImages: FastifyPluginCallback = (fastify, opts, next) => {
     const imageFolder = path.join(state.config.flashpointPath, state.preferences.imageFolderPath);
     const filePath = path.join(imageFolder, pathname);
     if (isPathInside(filePath, imageFolder)) {
+      if (await rejectSymlinkPath(filePath, imageFolder, reply)) {
+        return;
+      }
       const fileName = path.basename(pathname);
       if (fileName.length >= 39 && fileName.endsWith('.png')) {
         await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
@@ -43,7 +46,7 @@ const fileServerPluginImages: FastifyPluginCallback = (fastify, opts, next) => {
     const filePath = path.join(imageFolder, pathname);
     if (isPathInside(filePath, imageFolder)) {
       try {
-        await serveFileFastify(filePath, reply);
+        await serveFileFastify(filePath, imageFolder, reply);
       } catch (error: any) {
         if (!isENOENT(error)) {
           reply.status(500);
@@ -52,13 +55,16 @@ const fileServerPluginImages: FastifyPluginCallback = (fastify, opts, next) => {
         }
         // Failed to send file, download on-demand if missing
         if (state.preferences.onDemandImages) {
+          if (await rejectSymlinkPath(filePath, imageFolder, reply)) {
+            return;
+          }
           try {
             await fs.promises.access(filePath, fs.constants.F_OK);
           } catch {
             // Does not exist, download
             const success = await downloadOnDemandImage(filePath, pathname);
             if (success) {
-              return serveFileFastify(filePath, reply);
+              return serveFileFastify(filePath, imageFolder, reply);
             } else {
               return reply.status(500);
             }
@@ -84,7 +90,7 @@ const fileServerPluginThemes: FastifyPluginCallback = (fastify, opts, next) => {
       const themeFolder = path.resolve(theme.basePath, theme.themePath);
       const filePath = path.resolve(themeFolder, relativePath);
       if (isPathInside(filePath, themeFolder)) {
-        return serveFileFastify(filePath, reply)
+        return serveFileFastify(filePath, themeFolder, reply)
         .catch((error) => {
           if (!isENOENT(error)) {
             reply.status(500);
@@ -109,7 +115,7 @@ const fileServerPluginExtIcons: FastifyPluginCallback = (fastify, opts, next) =>
     if (ext && ext.manifest.icon) {
       const filePath = path.join(ext.extensionPath, ext.manifest.icon);
       if (isPathInside(filePath, ext.extensionPath)) {
-        return serveFileFastify(filePath, reply)
+        return serveFileFastify(filePath, ext.extensionPath, reply)
         .catch((error) => {
           if (!isENOENT(error)) {
             reply.status(500);
@@ -137,7 +143,7 @@ const fileServerPluginExtData: FastifyPluginCallback = (fastify, opts, next) => 
       const staticPath = path.join(ext.extensionPath, 'static');
       const filePath = path.join(staticPath, pathname);
       if (isPathInside(filePath, staticPath)) {
-        return serveFileFastify(filePath, reply)
+        return serveFileFastify(filePath, staticPath, reply)
         .catch((error) => {
           if (!isENOENT(error)) {
             reply.status(500);
@@ -171,7 +177,7 @@ const fileServerPluginLogos: FastifyPluginCallback = (fastify, opts, next) => {
     const filePath = path.join(logoFolder, file);
     if (isPathInside(filePath, logoFolder)) {
       try {
-        await serveFileFastify(filePath, reply);
+        await serveFileFastify(filePath, logoFolder, reply);
       } catch (error: any) {
         if (!isENOENT(error)) {
           reply.status(500);
@@ -182,7 +188,7 @@ const fileServerPluginLogos: FastifyPluginCallback = (fastify, opts, next) => {
         const basePath = (!state.isDev && state.isElectron) ? path.resolve(path.dirname(state.exePath), 'resources/app.asar/build') : path.join(process.cwd(), 'build');
         const replacementFilePath = path.resolve(basePath, 'window/images/Logos', file);
         if (isPathInside(replacementFilePath, basePath)) {
-          return serveFileFastify(replacementFilePath, reply)
+          return serveFileFastify(replacementFilePath, basePath, reply)
           .catch((error) => {
             if (!isENOENT(error)) {
               reply.status(500);
@@ -192,7 +198,7 @@ const fileServerPluginLogos: FastifyPluginCallback = (fastify, opts, next) => {
             reply.status(404);
           });
         } else {
-          return serveFileFastify(DEFAULT_LOGO_PATH, reply)
+          return serveFileFastify(DEFAULT_LOGO_PATH, process.cwd(), reply)
           .catch((error) => {
             if (!isENOENT(error)) {
               reply.status(500);
@@ -214,8 +220,9 @@ const fileServerPluginLogos: FastifyPluginCallback = (fastify, opts, next) => {
 
 const fileServerPluginCredits: FastifyPluginCallback = (fastify, opts, next) => {
   fastify.get('/credits.json', async (request, reply) => {
-    const filePath = path.join(state.config.flashpointPath, state.preferences.jsonFolderPath, 'credits.json');
-    return serveFileFastify(filePath, reply)
+    const jsonFolder = path.join(state.config.flashpointPath, state.preferences.jsonFolderPath);
+    const filePath = path.join(jsonFolder, 'credits.json');
+    return serveFileFastify(filePath, jsonFolder, reply)
     .catch((error) => {
       if (!isENOENT(error)) {
         reply.status(500);
@@ -255,7 +262,7 @@ const fileServerPluginCurate: FastifyPluginCallback = (fastify, opts, next) => {
     const basePath = path.resolve(state.config.flashpointPath, CURATIONS_FOLDER_WORKING, folder);
     const filePath = path.join(basePath, pathname);
     if (curation && isPathInside(filePath, basePath) && (whitelistedBaseFiles.includes(pathname.toLowerCase()) || pathname.startsWith('content/'))) {
-      return serveFileFastify(filePath, reply)
+      return serveFileFastify(filePath, basePath, reply)
       .catch((error) => {
         if (!isENOENT(error)) {
           reply.status(500);
@@ -277,6 +284,9 @@ const fileServerPluginCurate: FastifyPluginCallback = (fastify, opts, next) => {
     const filePath = path.join(basePath, pathname);
     const curation = state.loadedCurations.find(c => c.folder === folder);
     if (curation && isPathInside(filePath, basePath) && (whitelistedBaseFiles.includes(pathname) || pathname.startsWith('content/'))) {
+      if (await rejectSymlinkPath(filePath, basePath, reply)) {
+        return;
+      }
       return onUpdateCurationFile(folder, pathname, request.body)
       .catch((error) => {
         reply.status(500);
@@ -295,6 +305,9 @@ const fileServerPluginCurate: FastifyPluginCallback = (fastify, opts, next) => {
     const filePath = path.join(basePath, pathname);
     const curation = state.loadedCurations.find(c => c.folder === folder);
     if (curation && isPathInside(filePath, basePath) && (whitelistedBaseFiles.includes(pathname) || pathname.startsWith('content/'))) {
+      if (await rejectSymlinkPath(filePath, basePath, reply)) {
+        return;
+      }
       await onRemoveCurationFile(folder, pathname)
       .catch(() => {
         reply.status(500);
@@ -334,7 +347,10 @@ export async function startFileServer(): Promise<FastifyInstance> {
   return fastify;
 }
 
-async function serveFileFastify(filePath: string, reply: FastifyReply) {
+async function serveFileFastify(filePath: string, rootPath: string, reply: FastifyReply) {
+  if (await rejectSymlinkPath(filePath, rootPath, reply)) {
+    return;
+  }
   await fs.promises.access(filePath, fs.constants.F_OK);
   reply.type(mime.getType(path.extname(filePath)) || '');
   const stream = fs.createReadStream(filePath);
@@ -440,6 +456,42 @@ export class SimpleDownloader implements ISimpleDownloader {
       this.activeWorkers = 0;
     }
   }
+}
+
+/**
+ * Check if any path component at or below the root is a symbolic link (relative to the flashpoint path)
+ */
+async function containsSymlink(filePath: string, rootPath: string): Promise<boolean> {
+  const resolvedRoot = path.resolve(rootPath);
+  const relative = path.relative(resolvedRoot, path.resolve(filePath));
+  if (relative === '' || relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
+    return false;
+  }
+  let current = resolvedRoot;
+  for (const segment of relative.split(path.sep)) {
+    current = path.join(current, segment);
+    try {
+      const stats = await fs.promises.lstat(current);
+      if (stats.isSymbolicLink()) { return true; }
+    } catch (error: any) {
+      if (error && error.code === 'ENOENT') { return false; }
+      throw error;
+    }
+  }
+  return false;
+}
+
+/**
+ * Respond with 403 and return true if the path contains a symbolic link and the user
+ * has not opted into following symlinks.
+ */
+async function rejectSymlinkPath(filePath: string, rootPath: string, reply: FastifyReply): Promise<boolean> {
+  if (!state.preferences.followFileServerSymlinks && await containsSymlink(filePath, rootPath)) {
+    reply.status(403);
+    log.warn('Launcher', `Illegal symlink file request: "${filePath}"`);
+    return true;
+  }
+  return false;
 }
 
 /**

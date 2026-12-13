@@ -917,6 +917,12 @@ export function ConfigPage() {
                 checked={preferences.registerProtocol}
                 onToggle={onRegisterProtocol} />
             )}
+            {/* Follow Symbolic Links in File Server */}
+            <ConfigBoxCheckbox
+              title={strings.followFileServerSymlinks}
+              description={strings.followFileServerSymlinksDesc}
+              checked={preferences.followFileServerSymlinks}
+              onToggle={onSetPreferenceFactory('followFileServerSymlinks')} />
             {/* Server */}
             <ConfigBoxSelect
               title={strings.server}

@@ -97,6 +97,8 @@
     "advancedHeader": "Advanced",
     "autoClearWininetCache": "Auto-Clear WinINet Cache",
     "autoClearWininetCacheDesc": "Whether to automatically clear the Windows web cache when running a curation from the Curate tab",
+    "followFileServerSymlinks": "Allow Symbolic Links in File Server",
+    "followFileServerSymlinksDesc": "Allow the local file server to follow symbolic links. This is unsafe and may expose files not intended for Flashpoint. Only enable this if you really need it.",
     "clearWininetCache": "Clear WinINet Cache",
     "clearWininetCacheDesc": "Clears Windows web cache, which may help resolve loading issues in curations and other rare cases.",
     "optimizeDatabase": "Optimize Database",

@@ -99,6 +99,8 @@ export const langTemplate = {
     'advancedHeader',
     'autoClearWininetCache',
     'autoClearWininetCacheDesc',
+    'followFileServerSymlinks',
+    'followFileServerSymlinksDesc',
     'clearWininetCache',
     'clearWininetCacheDesc',
     'optimizeDatabase',

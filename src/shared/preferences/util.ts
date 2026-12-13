@@ -136,6 +136,7 @@ export const defaultPreferencesData: Readonly<AppPreferencesData> = Object.freez
   defaultOpeningPage: Paths.HOME,
   hideNewViewButton: false,
   autoClearWininetCache: false,
+  followFileServerSymlinks: false,
   useSelectedGameScroll: false,
   hideScreenshotSidebar: false,
   disabledExtensions: [],
@@ -229,6 +230,7 @@ export function overwritePreferenceData(
   parser.prop('defaultOpeningPage',            v => source.defaultOpeningPage            = str(v), true);
   parser.prop('hideNewViewButton',             v => source.hideNewViewButton             = !!v, true);
   parser.prop('autoClearWininetCache',         v => source.autoClearWininetCache         = !!v, true);
+  parser.prop('followFileServerSymlinks',      v => source.followFileServerSymlinks      = !!v, true);
   parser.prop('useSelectedGameScroll',         v => source.useSelectedGameScroll         = !!v, true);
   parser.prop('hideScreenshotSidebar',         v => source.hideScreenshotSidebar         = !!v, true);
   parser.prop('disabledExtensions',            v => source.disabledExtensions            = strArray(v), true);

@@ -1213,6 +1213,8 @@ declare module 'flashpoint-launcher' {
     hideNewViewButton: boolean;
     /** Whether to auto-clear wininet cache when curation runs */
     autoClearWininetCache: boolean;
+    /** Whether to follow symlinks in the file server, default off since it can be dangerous */
+    followFileServerSymlinks: boolean;
     /** Use selected index instead of scroll pos */
     useSelectedGameScroll: boolean;
     /** Hides the screenshot in the sidebar */
@@ -2041,6 +2043,8 @@ declare module 'flashpoint-launcher' {
       'advancedHeader',
       'autoClearWininetCache',
       'autoClearWininetCacheDesc',
+      'followFileServerSymlinks',
+      'followFileServerSymlinksDesc',
       'clearWininetCache',
       'clearWininetCacheDesc',
       'optimizeDatabase',

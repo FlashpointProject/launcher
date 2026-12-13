@@ -62,6 +62,13 @@ describe('preferences slice', () => {
       } as any).screenshotPreviewMode).toBe(ScreenshotPreviewMode.OFF);
     });
 
+    it('defaults to not following file server symlinks', () => {
+      expect(initialPreferencesState().followFileServerSymlinks).toBe(false);
+      expect(overwritePreferenceData(initialPreferencesState(), {
+        followFileServerSymlinks: true,
+      }).followFileServerSymlinks).toBe(true);
+    });
+
     it('migrates the old on-demand image base URL', () => {
       const prefs = overwritePreferenceData(initialPreferencesState(), {
         onDemandBaseUrl: 'https://infinity.unstable.life/Flashpoint/Data/Images/',
