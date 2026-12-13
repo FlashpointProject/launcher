@@ -330,7 +330,7 @@ export const axios = _axios.create({
 export function openUrlInWindow(url: string) {
   if (window.electronAPI !== undefined) {
     // Electron
-    window.electronAPI.openExternal(url);
+    window.electronAPI.openExternalUrl(url);
   } else {
     // Browser
     window.open(url, '_blank');

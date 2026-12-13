@@ -8,8 +8,9 @@ declare global {
   type ElectronAPI = {
     getInitData: () => InitRendererData;
     fileExists: (path: string) => Promise<boolean>;
-    openExternal: (url: string, opts?: Electron.OpenExternalOptions) => void;
+    openExternalUrl: (url: string) => void;
     showItemInFolder: (path: string) => void;
+    showFolder: (path: string) => void;
     showOpenDialog: (opts: OpenDialogOptions) => Promise<string[] | undefined>;
     writeClipboardText: (text: string) => void;
     showMessageBox: (options: Electron.MessageBoxOptions) => Promise<Electron.MessageBoxReturnValue>;

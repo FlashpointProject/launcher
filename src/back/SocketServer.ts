@@ -173,7 +173,7 @@ export class SocketServer {
     }
     return (url, options) => {
       if (client) {
-        return this.request(client, BackOut.OPEN_EXTERNAL, url, options);
+        return this.request(client, BackOut.OPEN_EXTERNAL, url);
       } else {
         throw 'No client to send to';
       }

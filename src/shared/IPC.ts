@@ -6,7 +6,6 @@ export type InitRendererData = {
   isBackRemote: boolean;
   isDev: boolean;
   host: string;
-  rawFlashpointPath: string;
   url?: string;
 }
 

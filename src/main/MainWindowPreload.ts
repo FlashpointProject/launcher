@@ -11,12 +11,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
     path = fixPath(path);
     return ipcRenderer.invoke(CustomIPC.FILE_EXISTS, path);
   },
-  openExternal: (url: string, opts?: Electron.OpenExternalOptions) => {
-    ipcRenderer.send(CustomIPC.OPEN_EXTERNAL, url, opts);
+  openExternalUrl: (url: string) => {
+    ipcRenderer.send(CustomIPC.OPEN_EXTERNAL, url);
   },
   showItemInFolder: (path: string) => {
     path = fixPath(path);
     ipcRenderer.send(CustomIPC.SHOW_FILE_IN_FOLDER, path);
+  },
+  showFolder: (path: string) => {
+    path = fixPath(path);
+    ipcRenderer.send(CustomIPC.SHOW_FOLDER, path);
   },
   showOpenDialog: (opts: OpenDialogOptions) => {
     return ipcRenderer.invoke(CustomIPC.SELECT_FOLDER, opts) as Promise<string[] | undefined>;
@@ -83,6 +87,7 @@ enum CustomIPC {
   RELOAD_WINDOW = 'reload-window',
   OPEN_EXTERNAL = 'open-external',
   SHOW_FILE_IN_FOLDER = 'show-file-in-folder',
+  SHOW_FOLDER = 'show-folder',
   TOGGLE_DEVTOOLS = 'toggle-devtools',
   SELECT_FOLDER = 'select-folder',
   FILE_EXISTS = 'file-exists',

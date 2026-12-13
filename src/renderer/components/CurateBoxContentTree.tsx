@@ -56,7 +56,7 @@ export function CurateBoxContentTree(props: CurateBoxContentTreeProps) {
         contextButtons.push({
           type: 'button',
           label: strings.curate.contextOpenFolderInExplorer,
-          onClick: () => window.electronAPI?.openExternal(fullPath)
+          onClick: () => window.electronAPI?.showFolder(fullPath)
         });
       }
     }

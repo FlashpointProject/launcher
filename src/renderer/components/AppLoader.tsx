@@ -139,8 +139,8 @@ function registerHandlers(): void {
     return result.filePaths;
   });
 
-  window.Shared.back.register(BackOut.OPEN_EXTERNAL, async (event, url, options) => {
-    window.electronAPI?.openExternal(url, options);
+  window.Shared.back.register(BackOut.OPEN_EXTERNAL, async (event, url) => {
+    window.electronAPI?.openExternalUrl(url);
   });
 }
 

@@ -60,7 +60,7 @@ export function main(init: Init): void {
   const state: MainState = {
     window: undefined,
     _installed: undefined,
-    backHost: init.args['connect-remote'] ? new URL('ws://'+init.args['connect-remote']) : new URL('ws://localhost'),
+    backHost: init.args['connect-remote'] ? new URL('ws://' + init.args['connect-remote']) : new URL('ws://localhost'),
     /** Version of the launcher (timestamp of when it was built). Negative value if not found or not yet loaded. */
     _version: -2,
     preferences: undefined,
@@ -150,11 +150,17 @@ export function main(init: Init): void {
     ipcMain.on(CustomIPC.WRITE_CLIPBOARD, async (event, text) => {
       electron.clipboard.writeText(text);
     });
-    ipcMain.on(CustomIPC.OPEN_EXTERNAL, (event, url, opts) => {
-      shell.openExternal(url, opts);
+    ipcMain.on(CustomIPC.OPEN_EXTERNAL, (event, url) => {
+      openExternalSafe(url);
     });
     ipcMain.on(CustomIPC.SHOW_FILE_IN_FOLDER, (event, filePath) => {
       shell.showItemInFolder(path.normalize(filePath));
+    });
+    ipcMain.handle(CustomIPC.SHOW_FOLDER, (event, folderPath) => {
+      const cleanFolder = path.normalize(folderPath);
+      if (fs.existsSync(cleanFolder) && fs.statSync(cleanFolder).isDirectory()) {
+        shell.openPath(cleanFolder);
+      }
     });
     ipcMain.handle(CustomIPC.SELECT_FOLDER, (event, opts) => {
       return dialog.showOpenDialogSync(opts);
@@ -226,7 +232,7 @@ export function main(init: Init): void {
       await new Promise<void>((resolve, reject) => {
         // Fork backend, init.rest will contain possible flashpoint:// message
         // Increase memory limit in dev instance (mostly for developer page functions)
-        const env = Util.isDev ? Object.assign({ 'NODE_OPTIONS' : '--max-old-space-size=6144' }, process.env ) : process.env;
+        const env = Util.isDev ? Object.assign({ 'NODE_OPTIONS': '--max-old-space-size=6144' }, process.env) : process.env;
         // On windows you have to wait for app to be ready before you call app.getLocale() (so it will be sent later)
         let localeCode: string;
         if (process.platform === 'win32' && !app.isReady()) {
@@ -245,7 +251,7 @@ export function main(init: Init): void {
         if (Util.isDev) { args.push('--dev'); }
         if (init.args['verbose']) { args.push('--verbose'); }
         if (init.args['host-remote']) { args.push('--accept-remote'); }
-        if (init.rest) { args.push(init.rest);}
+        if (init.rest) { args.push(init.rest); }
 
         state.backProc = fork(path.join(__dirname, '../back/backend.js'), args, { detached: true, env, stdio: 'pipe' });
         state.backProc.on('exit', (code) => {
@@ -314,7 +320,7 @@ export function main(init: Init): void {
         const sock = new WebSocket(state.backHost.href);
         sock.onclose = () => { reject(new Error('Failed to authenticate connection to back.')); };
         sock.onerror = (event) => { reject(event.error); };
-        sock.onopen  = () => {
+        sock.onopen = () => {
           sock.onmessage = () => {
             sock.onclose = noop;
             sock.onerror = noop;
@@ -371,7 +377,7 @@ export function main(init: Init): void {
       // * The back server(s)
       // * DevTools (I have no idea if this is safe or not, but DevTools won't work without it)
       const remoteHostname = state.backHost.hostname;
-      const allowedHosts = [ ...ALLOWED_HOSTS ];
+      const allowedHosts = [...ALLOWED_HOSTS];
       if (state.preferences && state.preferences.onlineManual) {
         const hostname = new URL(state.preferences.onlineManual).hostname;
         allowedHosts.push(hostname);
@@ -425,38 +431,6 @@ export function main(init: Init): void {
   function onAppWebContentsCreated(event: Electron.Event, webContents: Electron.WebContents): void {
     // Open links to web pages in the OS-es default browser
     // (instead of navigating to it with the electron window that opened it)
-    const openExternalSafe = async (url: string) => {
-      // Only allow http/https
-      let parsed: URL;
-      try {
-        parsed = new URL(url);
-      } catch {
-        log.warn('Launcher', `Blocked invalid URL: "${url}"`);
-        return;
-      }
-
-      if (!['http:', 'https:'].includes(parsed.protocol)) {
-        log.warn('Launcher', `Blocked non-http URL: "${url}"`);
-        return;
-      }
-
-      const isInsecure = parsed.protocol === 'http:';
-      const { response } = await dialog.showMessageBox({
-        type: isInsecure ? 'warning' : 'question',
-        buttons: ['Open', 'Cancel'],
-        defaultId: 1,
-        cancelId: 1,
-        title: isInsecure ? 'Open Insecure External Link' : 'Open External Link',
-        message: isInsecure
-          ? 'This link uses an insecure connection (HTTP). Open in your browser anyway?'
-          : 'Open this URL in your browser?',
-        detail: url,
-      });
-
-      if (response === 0) {
-        shell.openExternal(url);
-      }
-    };
 
     webContents.on('will-navigate', (event, navigationUrl) => {
       event.preventDefault();
@@ -514,13 +488,13 @@ export function main(init: Init): void {
 
   function createMainWindow(): BrowserWindow {
     if (!state.preferences) { throw new Error('Preferences must be set before you can open a window.'); }
-    if (!state.config)      { throw new Error('Configs must be set before you can open a window.'); }
+    if (!state.config) { throw new Error('Configs must be set before you can open a window.'); }
     const mw = state.preferences.mainWindow;
     // Create the browser window.
-    let width:  number = mw.width  ? mw.width  : 1000;
-    let height: number = mw.height ? mw.height :  650;
+    let width: number = mw.width ? mw.width : 1000;
+    let height: number = mw.height ? mw.height : 650;
     if (mw.width && mw.height && !state.preferences.useCustomTitlebar) {
-      width  += 8; // Add the width of the window-grab-things,
+      width += 8; // Add the width of the window-grab-things,
       height += 8; // they are 4 pixels wide each (at least for me @TBubba)
     }
     const window = new BrowserWindow({
@@ -609,7 +583,7 @@ export function main(init: Init): void {
     });
   }
 
-  function setProtocolRegistrationState(registered: boolean) : boolean {
+  function setProtocolRegistrationState(registered: boolean): boolean {
     // Check how the Launcher was started
     const procDefault = process.defaultApp;
     const procArgCount = process.argv.length;
@@ -627,7 +601,7 @@ export function main(init: Init): void {
      * false - The app was set as the default handler for 'protocol' and there was an
      *         issue removing it.
      */
-    function normalizedRemove(protocol: string, path: string, args: string[]) : boolean {
+    function normalizedRemove(protocol: string, path: string, args: string[]): boolean {
       const needsRemove = app.isDefaultProtocolClient(protocol, path, args);
       if (!needsRemove || process.platform === 'linux') {
         /*
@@ -681,4 +655,37 @@ async function killProcess(proc: ChildProcess) {
       }
     }, 3000);
   });
+}
+
+async function openExternalSafe(url: string) {
+  // Only allow http/https
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    log.warn('Launcher', `Blocked invalid URL: "${url}"`);
+    return;
+  }
+
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    log.warn('Launcher', `Blocked non-http URL: "${url}"`);
+    return;
+  }
+
+  const isInsecure = parsed.protocol === 'http:';
+  const { response } = await dialog.showMessageBox({
+    type: isInsecure ? 'warning' : 'question',
+    buttons: ['Open', 'Cancel'],
+    defaultId: 1,
+    cancelId: 1,
+    title: isInsecure ? 'Open Insecure External Link' : 'Open External Link',
+    message: isInsecure
+      ? 'This link uses an insecure connection (HTTP). Open in your browser anyway?'
+      : 'Open this URL in your browser?',
+    detail: url,
+  });
+
+  if (response === 0) {
+    shell.openExternal(url);
+  }
 }

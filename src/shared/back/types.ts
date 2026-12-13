@@ -5,7 +5,7 @@ import { AddAppCuration, ContentTree } from '@shared/curate/types';
 import { LogoSet } from '@shared/extensions/interfaces';
 import { Legacy_GamePlatform } from '@shared/legacy/interfaces';
 import { SocketTemplate } from '@shared/socket/types';
-import { MessageBoxOptions, OpenDialogOptions, OpenExternalOptions, SaveDialogOptions } from 'electron';
+import { MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron';
 import {
   AdvancedFilter,
   AppConfigData,
@@ -518,7 +518,7 @@ export type BackOutTemplate = SocketTemplate<BackOut, {
   [BackOut.OPEN_MESSAGE_BOX]: (options: MessageBoxOptions) => number;
   [BackOut.OPEN_SAVE_DIALOG]: (options: SaveDialogOptions) => string | undefined;
   [BackOut.OPEN_OPEN_DIALOG]: (options: OpenDialogOptions) => string[] | undefined;
-  [BackOut.OPEN_EXTERNAL]: (url: string, options?: OpenExternalOptions) => void;
+  [BackOut.OPEN_EXTERNAL]: (url: string) => void;
   [BackOut.LOCALE_UPDATE]: (data: string) => void;
   [BackOut.GET_MAIN_INIT_DATA]: () => void;
   [BackOut.UPDATE_PREFERENCES]: (data: DeepPartial<AppPreferencesData>) => void;

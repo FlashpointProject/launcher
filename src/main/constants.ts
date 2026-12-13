@@ -21,6 +21,7 @@ export enum CustomIPC {
   RELOAD_WINDOW = 'reload-window',
   OPEN_EXTERNAL = 'open-external',
   SHOW_FILE_IN_FOLDER = 'show-file-in-folder',
+  SHOW_FOLDER = 'show-folder',
   TOGGLE_DEVTOOLS = 'toggle-devtools',
   SELECT_FOLDER = 'select-folder',
   FILE_EXISTS = 'file-exists',
