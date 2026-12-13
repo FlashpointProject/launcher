@@ -6,11 +6,10 @@ import { RuffleStandaloneMiddleware } from './middleware/standalone';
 import { AssetFile } from './types';
 import { downloadFile, getGithubAsset, getPlatformRegex } from './util';
 
-export async function activate(context: flashpoint.ExtensionContext): Promise<void> {
-  // Temporarily disable ext until we can properly do prompts and avoid auto-updates
-  flashpoint.log.info('Ruffle extension is disabled until a future update.');
-  return;
+// How often to look for new Ruffle releases 
+const UPDATE_CHECK_INTERVAL = 14 * 24 * 60 * 60 * 1000; // 2 weeks
 
+export async function activate(context: flashpoint.ExtensionContext): Promise<void> {
   // const registerSub = (d: flashpoint.Disposable) => { flashpoint.registerDisposable(context.subscriptions, d); };
   const baseDataPath = path.resolve(flashpoint.config.flashpointPath, 'Data', 'Ruffle');
   const ruffleWebLatestDir = path.join(baseDataPath, 'webhosted', 'latest');
@@ -22,49 +21,6 @@ export async function activate(context: flashpoint.ExtensionContext): Promise<vo
 
   const webEmbedMiddleware = new RuffleWebEmbedMiddleware(path.join(baseDataPath, 'webhosted'));
   flashpoint.middleware.registerMiddleware(webEmbedMiddleware);
-
-  const firstLaunch = !flashpoint.getExtConfigValue('com.ruffle.first-launch-complete');
-  if (firstLaunch) {
-    const firstRunDialog =
-      `
-
-<div style={{ textAlign: 'center', cursor: 'pointer' }} onClick={e => {
-    const remote = require('@electron/remote');
-    remote.shell.openExternal('https://ruffle.rs');
-  }}>
-  <img 
-    src="${flashpoint.getExtensionFileURL('logo.svg')}"
-    alt="Ruffle logo" 
-    style={{ 
-      maxWidth: '200px', 
-      maxHeight: '200px', 
-      marginBottom: '10px' 
-    }} 
-  />
-</div>
-
-<div style={{ fontSize: '1.5em' }}>
-  ### Ruffle is now supported in Flashpoint.
-
-  <br/>
-  <p>Ruffle is a modern Flash emulator which can replace Flash Player in some supported games.</p>
-  To learn more, click the logo above.
-  <br/>
-
-  To enable this, please see **Enabled (Supported Games)** near the bottom of the **Config Page**, or use the Play button dropdown on individual games.
-</div>
-`;
-    flashpoint.onDidConnect(async () => {
-      const handle = await flashpoint.dialogs.showMessageBoxWithHandle({
-        message: firstRunDialog,
-        mdx: true,
-        buttons: ['Okay'],
-        cancelId: 1
-      });
-      await flashpoint.dialogs.awaitDialog(handle);
-      flashpoint.setExtConfigValue('com.ruffle.first-launch-complete', true);
-    });
-  }
 
   const handleGameLaunch = (launchInfo: flashpoint.GameLaunchInfo, curation: boolean) => {
     const supportedEnabled = flashpoint.getExtConfigValue('com.ruffle.enabled');
@@ -125,11 +81,28 @@ export async function activate(context: flashpoint.ExtensionContext): Promise<vo
   flashpoint.games.onWillLaunchCurationGame((l) => handleGameLaunch(l, true));
   flashpoint.games.onWillLaunchGame((l) => handleGameLaunch(l, false));
 
-  // Check for Standalone updates
+  // Only check GitHub for new releases every two weeks
+  const rawLastUpdateCheck = flashpoint.getExtConfigValue('com.ruffle.last_update_check');
+  const lastUpdateCheck = rawLastUpdateCheck ? Date.parse(rawLastUpdateCheck) : 0;
+  if (Date.now() - lastUpdateCheck >= UPDATE_CHECK_INTERVAL) {
+    try {
+      await checkForUpdates(ruffleStandaloneLatestDir, ruffleWebLatestDir);
+      await flashpoint.setExtConfigValue('com.ruffle.last_update_check', new Date().toISOString());
+    } catch (err) {
+      flashpoint.log.error(`Error checking for Ruffle updates: ${err}`);
+    }
+  } else {
+    flashpoint.log.debug(`Skipping Ruffle update check, last checked ${rawLastUpdateCheck}`);
+  }
+}
+
+async function checkForUpdates(ruffleStandaloneLatestDir: string, ruffleWebLatestDir: string) {
   const logVoid = () => { };
   const logDev = (message: string) => {
     flashpoint.log.debug(message);
   };
+
+  // Check for Standalone updates
   logDev('Checking for Ruffle Standalone update...');
   const standaloneAssetFile = await getGithubAsset(getPlatformRegex(), logVoid);
   if (standaloneAssetFile) {
@@ -139,8 +112,8 @@ export async function activate(context: flashpoint.ExtensionContext): Promise<vo
     if (standalonePublishedAt > lastStandaloneUpdate) {
       flashpoint.log.info(`Found Ruffle Standalone Update for ${standaloneAssetFile.publishedAt}, downloading...`);
       downloadRuffleStandalone(ruffleStandaloneLatestDir, standaloneAssetFile, logDev)
-      .then(() => flashpoint.log.info('Ruffle Standalone Update Downloaded!'))
-      .catch((err) => flashpoint.log.error(`Error updating Ruffle Standalone: ${err}`));
+        .then(() => flashpoint.log.info('Ruffle Standalone Update Downloaded!'))
+        .catch((err) => flashpoint.log.error(`Error updating Ruffle Standalone: ${err}`));
     } else {
       flashpoint.log.info('Ruffle Standalone already up to date.');
     }
@@ -158,8 +131,8 @@ export async function activate(context: flashpoint.ExtensionContext): Promise<vo
     if (webPublishedAt > lastWebUpdate) {
       flashpoint.log.info(`Found Ruffle Web Update for ${webAssetFile.publishedAt}, downloading...`);
       downloadRuffleWeb(ruffleWebLatestDir, webAssetFile, logVoid)
-      .then(() => flashpoint.log.info('Ruffle Web Update Downloaded!'))
-      .catch((err) => flashpoint.log.error(`Error updating Ruffle Web: ${err}`));
+        .then(() => flashpoint.log.info('Ruffle Web Update Downloaded!'))
+        .catch((err) => flashpoint.log.error(`Error updating Ruffle Web: ${err}`));
     } else {
       flashpoint.log.info('Ruffle Web already up to date.');
     }
