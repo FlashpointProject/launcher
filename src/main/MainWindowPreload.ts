@@ -24,6 +24,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
   writeClipboardText: (text: string) => {
     ipcRenderer.send(CustomIPC.WRITE_CLIPBOARD, text);
   },
+  showMessageBox: (options: Electron.MessageBoxOptions) => {
+    return ipcRenderer.invoke(CustomIPC.SHOW_MESSAGE_BOX, options) as Promise<Electron.MessageBoxReturnValue>;
+  },
+  openSaveDialog: (opts: Electron.SaveDialogOptions) => {
+    return ipcRenderer.invoke(CustomIPC.SHOW_SAVE_DIALOG, opts) as Promise<Electron.SaveDialogReturnValue>;
+  },
+  openOpenDialog: (opts: Electron.OpenDialogOptions) => {
+    return ipcRenderer.invoke(CustomIPC.SHOW_OPEN_DIALOG, opts) as Promise<Electron.OpenDialogReturnValue>;
+  },
   relaunch: () => {
     ipcRenderer.send(CustomIPC.RELOAD_FULL);
   },
@@ -49,7 +58,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   close() {
     ipcRenderer.send(WindowIPC.WINDOW_CLOSE);
   },
-  ipcRenderer,
 } satisfies typeof window.electronAPI);
 
 

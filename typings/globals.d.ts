@@ -12,6 +12,9 @@ declare global {
     showItemInFolder: (path: string) => void;
     showOpenDialog: (opts: OpenDialogOptions) => Promise<string[] | undefined>;
     writeClipboardText: (text: string) => void;
+    showMessageBox: (options: Electron.MessageBoxOptions) => Promise<Electron.MessageBoxReturnValue>;
+    openSaveDialog: (opts: Electron.SaveDialogOptions) => Promise<Electron.SaveDialogReturnValue>;
+    openOpenDialog: (opts: Electron.OpenDialogOptions) => Promise<Electron.OpenDialogReturnValue>;
     relaunch: () => void;
     protocolReady: () => void;
     registerProtocol: (enabled: boolean) => Promise<void>;
@@ -19,7 +22,6 @@ declare global {
     minimize: () => void;
     maximize: () => void;
     close: () => void;
-    ipcRenderer: Electron.IpcRenderer;
   };
 
   interface Window {

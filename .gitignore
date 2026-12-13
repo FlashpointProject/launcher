@@ -74,3 +74,5 @@ pkg/AppImage/quick-sharun
 
 # dist dir
 pkg/AppImage/dist
+
+lefthook-local.yml

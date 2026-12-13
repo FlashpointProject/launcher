@@ -37,6 +37,8 @@ Install by running ``sudo apt install libgtk-3-0 libnss3``
 
 2. ``npm install``
 
+2a. If you use nvm, then please follow https://lefthook.dev/configuration/rc/ to make sure lefthook works when node isn't on the regular path
+
 3. You have 2 options for development, Electron or Browser:
 
 Browser:

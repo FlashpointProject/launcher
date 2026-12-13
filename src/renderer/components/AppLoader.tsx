@@ -125,17 +125,17 @@ const onInit = async (data: InitRendererData, dispatch: AppDispatch) => {
 
 function registerHandlers(): void {
   window.Shared.back.register(BackOut.OPEN_MESSAGE_BOX, async (event, data) => {
-    const result = await window.electronAPI!.ipcRenderer.invoke('show-message-box', data);
+    const result = await window.electronAPI!.showMessageBox(data);
     return result.response;
   });
 
   window.Shared.back.register(BackOut.OPEN_SAVE_DIALOG, async (event, data) => {
-    const result = await window.electronAPI!.ipcRenderer.invoke('show-save-dialog', data);
+    const result = await window.electronAPI!.openSaveDialog(data);
     return result.filePath;
   });
 
   window.Shared.back.register(BackOut.OPEN_OPEN_DIALOG, async (event, data) => {
-    const result = await window.electronAPI!.ipcRenderer.invoke('show-open-dialog', data);
+    const result = await window.electronAPI!.openOpenDialog(data);
     return result.filePaths;
   });
 
