@@ -75,9 +75,10 @@ import { FolderWatcher } from './util/FolderWatcher';
 import { dispose } from './util/lifecycle';
 import { LogFile } from './util/LogFile';
 import { logFactory } from './util/logging';
-import { createContainer, exit, getMacPATH, langFilesToInfo, promiseSleep, runService } from './util/misc';
+import { createContainer, exit, getMacPATH, langFilesToInfo, runService } from './util/misc';
 import { uuid } from './util/uuid';
 import { ComponentStatus, IBackProcessInfo, ILogoSet, LangFileContent } from 'flashpoint-launcher';
+import { AddressInfo } from 'node:net';
 
 export const VERBOSE = {
   enabled: false
@@ -525,7 +526,8 @@ async function prepForInit(initConfig: BackInitArgs): Promise<void> {
   }
 
   state.fileServer = await startFileServer();
-  state.fileServerPort = state.fileServer.addresses()[0].port;
+  // Needs forced since a unix socket can be a string?
+  state.fileServerPort = (state.fileServer.addresses()[0] as AddressInfo).port;
 
   console.log('Back - Started File Server');
 
@@ -807,7 +809,7 @@ async function prepForInit(initConfig: BackInitArgs): Promise<void> {
   process.on('message', onProcessMessage);
   state.readyForInit = true;
 
-  await promiseSleep(3000);
+  // There used to be a 3 second sleep here. Maybe for language loading? No idea
 
   // Respond
   if (process.send) {

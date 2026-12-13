@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { SplashScreen } from './SplashScreen';
 
 describe('SplashScreen', () => {
-  it('should unmount 2000ms after loaded all', async () => {
+  it('should unmount shortly after loaded all', async () => {
     const { container, store } = renderWithProviders(<SplashScreen/>);
 
     expect(container.querySelector('.splash-screen')).toBeInTheDocument();
@@ -14,12 +14,12 @@ describe('SplashScreen', () => {
       loadedAll: true,
     })));
 
-    // Wait for it to disappear (with timeout slightly longer than 2000ms)
+    // Wait for it to disappear (with timeout slightly longer than the fade-out delay)
     await waitFor(
       () => {
         expect(container.querySelector('.splash-screen')).not.toBeInTheDocument();
       },
-      { timeout: 3000 }
+      { timeout: 1500 }
     );
   });
 });

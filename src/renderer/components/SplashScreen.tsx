@@ -12,10 +12,10 @@ export function SplashScreen(props: SplashScreenProps) {
 
   useEffect(() => {
     if (loadedAll && !quitting) {
-      // Give time for anim to happen, then stop rendering entire component
+      // Give time for the 0.8s fade-out animation to finish, then stop rendering entire component
       setTimeout(() => {
         setFinished(true);
-      }, 2000);
+      }, 900);
     }
   }, [loadedAll, quitting]);
 

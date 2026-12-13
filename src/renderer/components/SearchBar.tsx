@@ -784,6 +784,7 @@ function SearchableSelectDropdown<T extends SearchableSelectItem>(props: Searcha
   // Too difficult to do this any other way
   React.useEffect(() => {
     if (Object.keys(selected).length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setStoredItems(items);
     }
   }, [items, selected]);
