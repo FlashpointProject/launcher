@@ -9,7 +9,9 @@ import { uuid } from './uuid';
 
 const fastify = Fastify({
   logger: false,
-  caseSensitive: false,
+  routerOptions: {
+    caseSensitive: false,
+  }
 });
 
 export function registerFileServerPlugin(plugin: FastifyPluginCallback) {
@@ -21,7 +23,7 @@ const fileServerPluginImages: FastifyPluginCallback = (fastify, opts, next) => {
     const pathname = request.params['*'];
     const imageFolder = path.join(state.config.flashpointPath, state.preferences.imageFolderPath);
     const filePath = path.join(imageFolder, pathname);
-    if (filePath.startsWith(imageFolder)) {
+    if (isPathInside(filePath, imageFolder)) {
       const fileName = path.basename(pathname);
       if (fileName.length >= 39 && fileName.endsWith('.png')) {
         await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
@@ -39,7 +41,7 @@ const fileServerPluginImages: FastifyPluginCallback = (fastify, opts, next) => {
     const pathname = request.params['*'];
     const imageFolder = path.join(state.config.flashpointPath, state.preferences.imageFolderPath);
     const filePath = path.join(imageFolder, pathname);
-    if (filePath.startsWith(imageFolder)) {
+    if (isPathInside(filePath, imageFolder)) {
       try {
         await serveFileFastify(filePath, reply);
       } catch (error: any) {
@@ -81,7 +83,7 @@ const fileServerPluginThemes: FastifyPluginCallback = (fastify, opts, next) => {
     if (theme) {
       const themeFolder = path.resolve(theme.basePath, theme.themePath);
       const filePath = path.resolve(themeFolder, relativePath);
-      if (filePath.startsWith(themeFolder)) {
+      if (isPathInside(filePath, themeFolder)) {
         return serveFileFastify(filePath, reply)
         .catch((error) => {
           if (!isENOENT(error)) {
@@ -106,7 +108,7 @@ const fileServerPluginExtIcons: FastifyPluginCallback = (fastify, opts, next) =>
     const ext = await state.extensionsService.getExtension(request.params.extId);
     if (ext && ext.manifest.icon) {
       const filePath = path.join(ext.extensionPath, ext.manifest.icon);
-      if (filePath.startsWith(ext.extensionPath)) {
+      if (isPathInside(filePath, ext.extensionPath)) {
         return serveFileFastify(filePath, reply)
         .catch((error) => {
           if (!isENOENT(error)) {
@@ -134,7 +136,7 @@ const fileServerPluginExtData: FastifyPluginCallback = (fastify, opts, next) => 
       // Only serve from <extPath>/static/
       const staticPath = path.join(ext.extensionPath, 'static');
       const filePath = path.join(staticPath, pathname);
-      if (filePath.startsWith(staticPath)) {
+      if (isPathInside(filePath, staticPath)) {
         return serveFileFastify(filePath, reply)
         .catch((error) => {
           if (!isENOENT(error)) {
@@ -167,7 +169,7 @@ const fileServerPluginLogos: FastifyPluginCallback = (fastify, opts, next) => {
       ? logoSet.fullPath
       : path.resolve(state.config.flashpointPath, state.preferences.logoFolderPath);
     const filePath = path.join(logoFolder, file);
-    if (filePath.startsWith(logoFolder)) {
+    if (isPathInside(filePath, logoFolder)) {
       try {
         await serveFileFastify(filePath, reply);
       } catch (error: any) {
@@ -179,7 +181,7 @@ const fileServerPluginLogos: FastifyPluginCallback = (fastify, opts, next) => {
         // Serve default image if available
         const basePath = (!state.isDev && state.isElectron) ? path.resolve(path.dirname(state.exePath), 'resources/app.asar/build') : path.join(process.cwd(), 'build');
         const replacementFilePath = path.resolve(basePath, 'window/images/Logos', file);
-        if (replacementFilePath.startsWith(basePath)) {
+        if (isPathInside(replacementFilePath, basePath)) {
           return serveFileFastify(replacementFilePath, reply)
           .catch((error) => {
             if (!isENOENT(error)) {
@@ -252,7 +254,7 @@ const fileServerPluginCurate: FastifyPluginCallback = (fastify, opts, next) => {
     const curation = state.loadedCurations.find(c => c.folder === folder);
     const basePath = path.resolve(state.config.flashpointPath, CURATIONS_FOLDER_WORKING, folder);
     const filePath = path.join(basePath, pathname);
-    if (curation && filePath.startsWith(basePath) && (whitelistedBaseFiles.includes(pathname.toLowerCase()) || pathname.startsWith('content/'))) {
+    if (curation && isPathInside(filePath, basePath) && (whitelistedBaseFiles.includes(pathname.toLowerCase()) || pathname.startsWith('content/'))) {
       return serveFileFastify(filePath, reply)
       .catch((error) => {
         if (!isENOENT(error)) {
@@ -274,7 +276,7 @@ const fileServerPluginCurate: FastifyPluginCallback = (fastify, opts, next) => {
     const basePath = path.resolve(state.config.flashpointPath, CURATIONS_FOLDER_WORKING, folder);
     const filePath = path.join(basePath, pathname);
     const curation = state.loadedCurations.find(c => c.folder === folder);
-    if (curation && filePath.startsWith(basePath) && (whitelistedBaseFiles.includes(pathname) || pathname.startsWith('content/'))) {
+    if (curation && isPathInside(filePath, basePath) && (whitelistedBaseFiles.includes(pathname) || pathname.startsWith('content/'))) {
       return onUpdateCurationFile(folder, pathname, request.body)
       .catch((error) => {
         reply.status(500);
@@ -292,7 +294,7 @@ const fileServerPluginCurate: FastifyPluginCallback = (fastify, opts, next) => {
     const basePath = path.resolve(state.config.flashpointPath, CURATIONS_FOLDER_WORKING, folder);
     const filePath = path.join(basePath, pathname);
     const curation = state.loadedCurations.find(c => c.folder === folder);
-    if (curation && filePath.startsWith(basePath) && (whitelistedBaseFiles.includes(pathname) || pathname.startsWith('content/'))) {
+    if (curation && isPathInside(filePath, basePath) && (whitelistedBaseFiles.includes(pathname) || pathname.startsWith('content/'))) {
       await onRemoveCurationFile(folder, pathname)
       .catch(() => {
         reply.status(500);
@@ -438,6 +440,21 @@ export class SimpleDownloader implements ISimpleDownloader {
       this.activeWorkers = 0;
     }
   }
+}
+
+/**
+ * Check if a path is strictly inside a folder.
+ * Unlike a string prefix check, this does not match sibling folders whose name shares a prefix
+ * (for example "Images-backup" when the folder is "Images").
+ */
+function isPathInside(filePath: string, folderPath: string): boolean {
+  const relative = path.relative(path.resolve(folderPath), path.resolve(filePath));
+  return (
+    relative !== '' &&
+    relative !== '..' &&
+    !relative.startsWith('..' + path.sep) &&
+    !path.isAbsolute(relative)
+  );
 }
 
 function isENOENT(error: any): error is NodeJS.ErrnoException {

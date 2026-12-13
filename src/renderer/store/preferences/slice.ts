@@ -129,7 +129,7 @@ const prefsSlice = createSlice({
     },
     toggleNativePlatform(state: AppPreferencesData, { payload }: PayloadAction<string>) {
       const index = state.nativePlatforms.findIndex(n => n === payload);
-      if (index !== 1) {
+      if (index !== -1) {
         state.nativePlatforms.splice(index, 1);
       } else {
         state.nativePlatforms.push(payload);
@@ -137,7 +137,7 @@ const prefsSlice = createSlice({
     },
     toggleExcludedLibrary(state: AppPreferencesData, { payload }: PayloadAction<string>) {
       const index = state.excludedRandomLibraries.findIndex(n => n === payload);
-      if (index !== 1) {
+      if (index !== -1) {
         state.excludedRandomLibraries.splice(index, 1);
       } else {
         state.excludedRandomLibraries.push(payload);
@@ -149,11 +149,11 @@ const prefsSlice = createSlice({
     renameStoredView(state: AppPreferencesData, { payload }: PayloadAction<RenameStoredViewAction>) {
       const oldIdx = state.storedViews.findIndex(v => v.view === payload.old);
       const existingIdx = state.storedViews.findIndex(v => v.view === payload.new);
-      if (!oldIdx) {
+      if (oldIdx === -1) {
         alert('Could not find old view to rename - ' + payload.old);
         return;
       }
-      if (existingIdx > -1) {
+      if (existingIdx > -1 && existingIdx !== oldIdx) {
         alert('Cannot override existing view during a rename - ' + payload.old + ' to ' + payload.new);
         return;
       }
@@ -168,7 +168,7 @@ const prefsSlice = createSlice({
     setExtState(state: AppPreferencesData, { payload }: PayloadAction<ExtStateAction>) {
       const disabledIdx = state.disabledExtensions.findIndex(e => e === payload.extId);
       if (payload.enabled && disabledIdx >= 0) {
-        state.disabledExtensions.splice(disabledIdx);
+        state.disabledExtensions.splice(disabledIdx, 1);
       } else if (!payload.enabled && disabledIdx === -1) {
         state.disabledExtensions.push(payload.extId);
       }

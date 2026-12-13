@@ -2,7 +2,7 @@ import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { BackIn, BackInit } from '@shared/back/types';
 import { getDefaultConfigData } from '@shared/config/util';
 import { createLangContainer } from '@shared/lang';
-import { deepCopy, recursiveReplace } from '@shared/Util';
+import { deepCopy } from '@shared/Util';
 import { uuid } from '@shared/utils/uuid';
 import { CreditsData, DialogFieldProps, DialogState, Game, GameMetadataSource, IExtensionDescription, IService, Playlist } from 'flashpoint-launcher';
 import { CustomRoute, DisplaySettings, DisplaySettingsGameSidebarAction, DynamicPageProps, ExtConfigValueAction, ExtOrderable, MainState, UnrecoverableError } from 'flashpoint-launcher-renderer';
@@ -257,9 +257,11 @@ const mainSlice = createSlice({
     cancelDialog(state: MainState, { payload }: PayloadAction<string>) {
       const dialogIdx = state.openDialogs.findIndex(d => d.id === payload);
       if (dialogIdx > -1) {
-        const dialog = state.openDialogs.splice(dialogIdx, 1)[0];
-        window.Shared.back.send(BackIn.DIALOG_RESPONSE, dialog, dialog.cancelId || -1);
-        setTimeout(() => window.Shared.dialogResEvent.emit(dialog.id, dialog, dialog.cancelId || -1), 100);
+        // Copy out of the draft before deferring, drafts are revoked once the reducer returns
+        const dialog = deepCopy(state.openDialogs.splice(dialogIdx, 1)[0]);
+        const cancelId = dialog.cancelId || -1;
+        window.Shared.back.send(BackIn.DIALOG_RESPONSE, dialog, cancelId);
+        setTimeout(() => window.Shared.dialogResEvent.emit(dialog.id, dialog, cancelId), 100);
       }
     },
     resolveDialog(state: MainState, { payload }: PayloadAction<ResolveDialogActionData>) {
@@ -307,24 +309,37 @@ const mainSlice = createSlice({
       state.dynamicPage = payload;
     },
     changeService(state: MainState, { payload }: PayloadAction<IService>) {
-      const service = state.services.find(s => s.id === payload.id);
+      const serviceIdx = state.services.findIndex(s => s.id === payload.id);
       // Replace or insert new service
-      if (service) {
-        recursiveReplace(service, payload);
-      } else {
-        state.services.push(recursiveReplace({
-          id: 'invalid',
-          name: 'Invalid',
-          state: 0,
-          pid: -1,
-          startTime: 0,
+      if (serviceIdx > -1) {
+        const service = state.services[serviceIdx];
+        // Arrays (like arguments) are replaced rather than merged index by index
+        state.services[serviceIdx] = {
+          ...service,
+          ...payload,
           info: {
-            path: '',
-            filename: '',
-            arguments: [],
-            kill: false,
+            ...service.info,
+            ...payload.info,
           },
-        }, payload));
+        };
+      } else {
+        const defaultInfo = {
+          path: '',
+          filename: '',
+          arguments: [],
+          kill: false,
+        };
+        state.services.push({
+          id: payload.id,
+          name: payload.name,
+          state: payload.state ?? 0,
+          pid: payload.pid ?? -1,
+          startTime: payload.startTime ?? 0,
+          info: {
+            ...defaultInfo,
+            ...payload.info,
+          },
+        });
       }
     },
     removeService(state: MainState, { payload }: PayloadAction<string>) {
@@ -342,7 +357,7 @@ const mainSlice = createSlice({
     removeCustomRoute(state: MainState, { payload }: PayloadAction<CustomRoute>) {
       const existingIdx = state.displaySettings.customRoutes.findIndex(r => r.path === payload.path);
       if (existingIdx >= 0) {
-        state.displaySettings.customRoutes.splice(existingIdx);
+        state.displaySettings.customRoutes.splice(existingIdx, 1);
       }
     },
     addGameSidebarComponent(state: MainState, { payload }: PayloadAction<DisplaySettingsGameSidebarAction>) {
@@ -397,7 +412,7 @@ const mainSlice = createSlice({
     removeExtension(state: MainState, { payload }: PayloadAction<string>) {
       const existingIdx = state.extensions.findIndex(e => e.id === payload);
       if (existingIdx !== -1) {
-        state.extensions.splice(existingIdx);
+        state.extensions.splice(existingIdx, 1);
       }
     },
     addNewExtension(state: MainState, { payload }: PayloadAction<IExtensionDescription>) {

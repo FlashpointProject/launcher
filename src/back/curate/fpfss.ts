@@ -30,7 +30,7 @@ export function parseCurationFpfssInfo(data: any): CurationFpfssInfo {
     input: data
   });
   parser.prop('id', v => info.id = str(v));
-  parser.prop('sourceId', v => info.id = str(v), true);
+  parser.prop('sourceId', v => info.sourceId = str(v), true);
   if (info.id === '') {
     info.id = 'flashpoint-archive';
   }

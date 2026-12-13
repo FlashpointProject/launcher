@@ -87,7 +87,8 @@ export function isAdvFilterEmpty(advFilter: AdvancedFilter): boolean {
     Object.keys(advFilter.developer).length === 0 &&
     Object.keys(advFilter.publisher).length === 0 &&
     Object.keys(advFilter.series).length === 0 &&
-    Object.keys(advFilter.ruffleSupport).length === 0
+    Object.keys(advFilter.ruffleSupport).length === 0 &&
+    Object.keys(advFilter.ext.toggles).length === 0
   );
 }
 
@@ -229,7 +230,7 @@ export function parseAdvancedFilter(advFilter: AdvancedFilter): GameFilter {
         if (blacklistedVals.length === 1 && blacklistedVals[0] === '') {
           const newFilter = getDefaultGameFilter();
           newFilter.matchAny = true;
-          newFilter.exactWhitelist.ext = {
+          newFilter.exactBlacklist.ext = {
             [extId]: {
               [key]: ['']
             }

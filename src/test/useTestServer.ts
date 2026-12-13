@@ -1,4 +1,6 @@
 import { SocketClient } from '@shared/back/SocketClient';
+// Needed when jsdom is using vmThreads for pooling
+import './streamPolyfill';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeEach } from 'vitest';
 import { createBackendHandler, MockHandlers, mockServerUrl } from './mocks/backend-setup';

@@ -47,7 +47,6 @@ export async function genCurationWarnings(curation: LoadedCuration, fpPath: stri
   if (curation.game.status && !curation.game.notes) {
     if (curation.game.status.includes('Hacked') || curation.game.status.includes('Partial')) {
       warns.writtenWarnings.push('documentStatus');
-      warns.fieldWarnings.push('notes');
     }
   }
   // Validate release date
@@ -87,6 +86,8 @@ export async function genCurationWarnings(curation: LoadedCuration, fpPath: stri
         return 'applicationPath';
       case 'nonExistingLibrary':
         return 'library';
+      case 'documentStatus':
+        return 'notes';
       case 'ilc_nonExistant':
         return 'launchCommand';
       case 'ilc_notHttp':

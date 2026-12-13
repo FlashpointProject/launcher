@@ -5,6 +5,7 @@ export default defineConfig({
   test: {
     silent: true,
     environment: 'jsdom',
+    pool: 'vmThreads',
     setupFiles: ['src/vitest-setup.ts'],
     globals: true,
   },

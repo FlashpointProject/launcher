@@ -225,7 +225,7 @@ export class ExtensionService {
     if (this.installedExtensionsReady.isOpen()) {
       const extIdx = this._extensions.findIndex(e => e.id == id);
       if (extIdx > -1) {
-        this._extensions.splice(extIdx);
+        this._extensions.splice(extIdx, 1);
       } else {
         log.error('Extensions', `Attempted removal of extension ${id}, but no extension with this ID found`);
       }
