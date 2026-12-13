@@ -35,11 +35,16 @@ const config = {
   },
 };
 // Copy extensions after packing
+// Manager disabled in release build until stable
 const extraResources = [
   {
     from: './extensions',
     to: './extensions',
-    filter: ['!**/node_modules/**', '!**/.git/**'],
+    filter: [
+      '!**/node_modules/**',
+      '!**/.git/**',
+      '!core-manager/**',
+    ],
   },
 ];
 // Files to copy after packing
