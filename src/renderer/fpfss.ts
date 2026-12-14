@@ -36,9 +36,14 @@ export async function fpfssLogin(dispatch: AppDispatch, source: GameMetadataSour
   openUrlInWindow(token.verification_uri_complete);
   navigator.clipboard.writeText(token.verification_uri_complete);
 
+  let message = 'Please login in your browser to continue. If the link does not automatically open in your browser, paste it from your clipboard.';
+  if (window.electronAPI === undefined) {
+    message = 'Please login in your browser to continue. Your browser may have blocked this popup.';
+  }
+
   const dialog: DialogStateTemplate = {
     largeMessage: true,
-    message: 'Please login in your browser to continue. If the link does not automatically open in your browser, paste it from your clipboard.',
+    message,
     buttons: ['Cancel'],
   };
 

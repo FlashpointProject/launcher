@@ -6,7 +6,7 @@ import { useAppDispatch, useAppSelector } from '@renderer/hooks/useAppSelector';
 import { useConfirmDialog } from '@renderer/hooks/useConfirmDialog';
 import { useContextMenu } from '@renderer/hooks/useContextMenu';
 import { useLocalization } from '@renderer/hooks/useLocalization';
-import { logoutFpfss } from '@renderer/store/fpfss/slice';
+import { logoutFpfss, setFpfssUser } from '@renderer/store/fpfss/slice';
 import { deleteStoredView, renameStoredView, updatePreferences } from '@renderer/store/preferences/slice';
 import { addViews, deleteView, duplicateView, renameView } from '@renderer/store/search/slice';
 import { RootState } from '@renderer/store/store';
@@ -312,6 +312,20 @@ export function Header() {
     }
   };
 
+  let fpfssElem = <></>;
+  if (fpfssUsers.length == 1) {
+    fpfssElem = <FpfssProfileRow items={fpfssUsers} index={0} closeDropdown={() => {}} />;
+  } else if (fpfssUsers.length > 1) {
+    fpfssElem = <Dropdown<FpfssProfileRowProps>
+      text='FPFSS Profiles'
+      rowProps={{
+        items: fpfssUsers
+      }}
+      rowCount={fpfssUsers.length}
+      rowRenderer={FpfssProfileRow}>
+    </Dropdown>;
+  }
+
   const browseButtons = useCustomViews ?
     viewNames.map(view => (
       <HeaderMenuItem
@@ -345,13 +359,13 @@ export function Header() {
             },
           ];
           openMenu({ items: contextButtons }, getPointer(event));
-        }}/>
+        }} />
     )) :
     viewNames.map(view => (
       <HeaderMenuItem
         key={view}
         title={getLibraryItemTitle(view, allStrings.libraries)}
-        link={joinLibraryRoute(view)}/>
+        link={joinLibraryRoute(view)} />
     ));
 
   return (
@@ -365,12 +379,12 @@ export function Header() {
             title={strings.home}
             link={Paths.HOME} />
           {browseButtons}
-          { useCustomViews && !hideNewViewButton && (
+          {useCustomViews && !hideNewViewButton && (
             <li className='header__menu__item header__menu__item__icon' onClick={onCreateNewView} title={strings.createNewView}>
-              <OpenIcon icon={'plus'}/>
+              <OpenIcon icon={'plus'} />
             </li>
           )}
-          { enableEditing ? (
+          {enableEditing ? (
             <>
               <HeaderMenuItem
                 id={'header__tags'}
@@ -381,7 +395,7 @@ export function Header() {
                 title={strings.categories}
                 link={Paths.CATEGORIES} />
             </>
-          ) : undefined }
+          ) : undefined}
           <HeaderMenuItem
             id={'header__downloads'}
             title={'Downloads'}
@@ -394,7 +408,7 @@ export function Header() {
             id={'header__config'}
             title={strings.config}
             link={Paths.CONFIG} />
-          { (onlineManual || offlineManual) && (
+          {(onlineManual || offlineManual) && (
             <HeaderMenuItem
               id={'header__manual'}
               title={strings.manual}
@@ -404,19 +418,19 @@ export function Header() {
             id={'header__about'}
             title={strings.about}
             link={Paths.ABOUT} />
-          { enableEditing && (
+          {enableEditing && (
             <HeaderMenuItem
               id={'header__curate'}
               title={strings.curate}
               link={Paths.CURATE} />
           )}
-          { fpfssEditsOpen && (
+          {fpfssEditsOpen && (
             <HeaderMenuItem
               id={'header__fpfss'}
               title={'FPFSS'}
               link={Paths.FPFSS} />
           )}
-          { customRoutes
+          {customRoutes
           .filter(r => r.headerItem !== undefined)
           .sort((a, b) => a.headerItem!.title.toLowerCase().localeCompare(b.headerItem!.title.toLowerCase()))
           .map(route => {
@@ -432,21 +446,14 @@ export function Header() {
                 key={route.path}
                 id={'header__' + route.headerItem!.id}
                 link={route.path}
-                title={route.headerItem!.title}/>;
+                title={route.headerItem!.title} />;
             }
           })}
         </ul>
       </div>
       {/* Right-most portion */}
       <div className='header__wrap header__right'>
-        <Dropdown<FpfssProfileRowProps>
-          text='FPFSS Profiles'
-          rowProps={{
-            items: fpfssUsers
-          }}
-          rowCount={fpfssUsers.length}
-          rowRenderer={FpfssProfileRow}>
-        </Dropdown>
+        {fpfssElem}
         <div>
           {/* Toggle Right Sidebar */}
           <div
@@ -514,8 +521,7 @@ type FpfssProfileRowProps = {
   items: DetailedFpfssUser[];
 }
 
-function FpfssProfileRow({ items, index }: DropdownRowProps<FpfssProfileRowProps>)
-{
+function FpfssProfileRow({ items, index }: DropdownRowProps<FpfssProfileRowProps>) {
   const allStrings = useLocalization();
   const strings = allStrings.app;
   const dispatch = useAppDispatch();
@@ -543,6 +549,10 @@ function FpfssProfileRow({ items, index }: DropdownRowProps<FpfssProfileRowProps
           toast('Logged out of FPFSS', {
             type: 'success'
           });
+          dispatch(setFpfssUser({
+            sourceId: source!.id,
+            user: undefined,
+          }));
         })
         .catch((err) => {
           toast(`Failed to log out - ${err.message}`, {

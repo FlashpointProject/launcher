@@ -30,6 +30,8 @@ export const performFpfssAction = createAsyncThunk(
   async ({ source, cb }: PerformFpfssActionPayload, { getState, dispatch, rejectWithValue }) => {
     const state = getState() as RootState;
     const currentUser = state.fpfss.users[source.id];
+    // TODO Fix relogging being broken? Errors before this
+    console.log(currentUser);
 
     try {
       if (currentUser) {
@@ -198,9 +200,11 @@ export const logoutFpfss = createAsyncThunk(
         const res = await axios.get(logoutUrl, {
           headers: {
             Authorization: `Bearer ${user.accessToken}`
-          }
+          },
+          validateStatus: () => true,
         });
-        if (res.status >= 400) {
+        // 500 errors tend to just say to clear cookies. Unsure what to do, leave it for now.
+        if (res.status !== 500 && res.status >= 400) {
           rejectWithValue(`Logout failed - ${res.statusText}`);
         }
       }
@@ -215,9 +219,14 @@ const fpfssSlice = createSlice({
   initialState,
   reducers: {
     setFpfssUser(state: FpfssState, { payload }: PayloadAction<FpfssUserPayload>) {
-      state.users[payload.sourceId] = payload.user;
+      if (payload.user === undefined) {
+        delete state.users[payload.sourceId];
+      } else {
+        state.users[payload.sourceId] = payload.user;
+      }
       const userBase64 = Buffer.from(JSON.stringify(state.users, null, 0)).toString('base64');
       localStorage.setItem('fpfss_users', userBase64);
+
     }
   },
   extraReducers: (builder) => {
