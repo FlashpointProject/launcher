@@ -403,6 +403,10 @@ function parseGameMetadataSource(parser: IObjectParserProp<GameMetadataSource>):
   };
   parser.prop('id',               v => source.id               = str(v), true);
   parser.prop('name',             v => source.name             = str(v));
+  // Migrate old metadata source
+  if (source.id === '' && source.name === 'Flashpoint Archive') {
+    source.id = 'flashpoint-archive';
+  }
   parser.prop('baseUrl',          v => source.baseUrl          = str(v));
   parser.prop('fpfssUrl',         v => source.fpfssUrl         = str(v), true);
   if (source.id === 'flashpoint-archive' && !source.fpfssUrl) {
