@@ -74,6 +74,38 @@ describe('Downloader', () => {
     expect(resolved).toBe(true);
   });
 
+  it('averages total download speed over a five second window', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1000);
+    const { downloader } = createDownloader();
+
+    downloader.recordDownloadedBytes(3000);
+    vi.setSystemTime(2500);
+    downloader.recordDownloadedBytes(3000);
+    expect(downloader.getTotalRate()).toBeCloseTo(2000);
+
+    vi.setSystemTime(6000);
+    expect(downloader.getTotalRate()).toBeCloseTo(2000);
+
+    vi.setSystemTime(6001);
+    expect(downloader.getTotalRate()).toBe(0);
+  });
+
+  it('resets the total speed average when stopped', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1000);
+    const { downloader } = createDownloader();
+
+    downloader.recordDownloadedBytes(1000);
+    vi.setSystemTime(2000);
+    downloader.recordDownloadedBytes(1000);
+    expect(downloader.getTotalRate()).toBe(1000);
+
+    downloader.start();
+    downloader.stop();
+    expect(downloader.getTotalRate()).toBe(0);
+  });
+
   it('updates the shared speed bucket when the rate limit changes', () => {
     const { broadcast, downloader } = createDownloader();
     const setRateSpy = vi.spyOn(downloader.speedBucket, 'setRate');

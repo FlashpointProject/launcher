@@ -43,6 +43,7 @@ export class Downloader extends WrappedEventEmitter {
   private done: number = 0;
   private failures: number = 0;
   private metricsTimer: NodeJS.Timeout | undefined;
+  private totalSpeedTracker = new SpeedTracker(5000);
 
   constructor(
     public readonly flashpointPath: string,
@@ -83,6 +84,7 @@ export class Downloader extends WrappedEventEmitter {
     if (this.status === 'running') {
       this.status = 'stopped';
       this.stopMetricsTimer();
+      this.totalSpeedTracker.reset();
       // Abort all workers and reset them to the idle queue
       for (const worker of this.workers) {
         worker.abort();
@@ -96,6 +98,7 @@ export class Downloader extends WrappedEventEmitter {
   public async clear() {
     this.status = 'stopped';
     this.stopMetricsTimer();
+    this.totalSpeedTracker.reset();
     for (const worker of this.workers) {
       worker.abort();
     }
@@ -129,7 +132,11 @@ export class Downloader extends WrappedEventEmitter {
   }
 
   public getTotalRate(): number {
-    return this.workers.reduce((sum, worker) => sum + worker.getRate(), 0);
+    return this.totalSpeedTracker.getRate();
+  }
+
+  public recordDownloadedBytes(bytes: number): void {
+    this.totalSpeedTracker.add(bytes);
   }
 
   public setRateLimit(bytesPerSecond: number): void {
@@ -347,6 +354,7 @@ class DownloadWorker {
     const delta = clamped - this.bytesDownloaded;
     if (delta > 0) {
       this.speedTracker.add(delta);
+      this.downloader.recordDownloadedBytes(delta);
     }
     this.bytesDownloaded = clamped;
     if (this.bytesTotal < clamped) {
