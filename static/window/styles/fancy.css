@@ -11,7 +11,7 @@
 :root {
   /* ------- Layout Variables ------- */
   /* Font */
-  --layout__primary-font: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+  --layout__primary-font: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', 'Liberation Sans', system-ui, sans-serif;
   /* Confirm */
   --layout__confirm-color:        #5cb468;
   --layout__confirm-hover-color:  #559e5f;

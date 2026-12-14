@@ -80,6 +80,16 @@ describe('file server', () => {
     fs.writeFileSync(path.join(root, 'Curations', 'Working', 'c1', 'secret.txt'), 'curation-secret');
     fs.mkdirSync(path.join(root, 'Curations', 'Working', 'c1-evil'), { recursive: true });
     fs.writeFileSync(path.join(root, 'Curations', 'Working', 'c1-evil', 'secret.txt'), 'curation-outside');
+    fs.mkdirSync(path.join(root, 'Themes', 'Eddsworld', 'fonts'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'Themes', 'Eddsworld', 'fonts', 'eddsfont.ttf'), 'font-content');
+    mockState.registry.themes.set('Eddsworld', {
+      id: 'Eddsworld',
+      basePath: path.join(root, 'Themes'),
+      themePath: 'Eddsworld',
+      entryPath: 'theme.css',
+      files: [],
+      meta: {},
+    } as any);
 
     // A folder next to the Flashpoint root, only reachable by leaving it with ".."
     outside = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-file-server-outside-'));
@@ -200,6 +210,17 @@ describe('file server', () => {
       const remove = await app.inject({ method: 'DELETE', url: '/curations/c1/content/link.html' });
       expect(remove.statusCode).toBe(403);
       expect(mockOnRemoveCurationFile).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('themes', () => {
+    it('serves theme fonts with CORS headers', async () => {
+      const res = await app.inject({ method: 'GET', url: '/Themes/Eddsworld/fonts/eddsfont.ttf' });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('font/ttf');
+      expect(res.headers['access-control-allow-origin']).toBe('*');
+      expect(res.body).toBe('font-content');
     });
   });
 

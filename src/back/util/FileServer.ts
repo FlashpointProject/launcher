@@ -352,6 +352,10 @@ async function serveFileFastify(filePath: string, rootPath: string, reply: Fasti
     return;
   }
   await fs.promises.access(filePath, fs.constants.F_OK);
+  if (/\.(ttf|otf|woff2?|eot)$/i.test(filePath)) {
+    // Fonts are fetched with CORS by browsers, unlike images and stylesheets
+    reply.header('Access-Control-Allow-Origin', '*');
+  }
   reply.type(mime.getType(path.extname(filePath)) || '');
   const stream = fs.createReadStream(filePath);
   return reply.send(stream);
