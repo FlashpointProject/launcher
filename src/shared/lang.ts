@@ -78,6 +78,8 @@ export const langTemplate = {
     'nukeTagFilter',
     'nukeInProgress',
     'deleteTagFilter',
+    'bannedTags',
+    'bannedTagsDesc',
     'appPathOverrides',
     'appPathOverridesDesc',
     'visualsHeader',
@@ -451,6 +453,7 @@ export const langTemplate = {
     'deleteTagCategory',
     'locked',
     'filterIcon',
+    'enterTag',
   ] as const,
   curate: [
     'noCurationSelected',

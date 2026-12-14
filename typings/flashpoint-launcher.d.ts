@@ -1231,6 +1231,8 @@ declare module 'flashpoint-launcher' {
     updateFeedUrl: string;
     /** Curate page pinned groups */
     curateGroups: CurateGroup[];
+    /** Banned tags */
+    bannedTags: string[];
     /** Migration number */
     migration: number;
   };
@@ -2022,6 +2024,8 @@ declare module 'flashpoint-launcher' {
       'nukeTagFilter',
       'nukeInProgress',
       'deleteTagFilter',
+      'bannedTags',
+      'bannedTagsDesc',
       'appPathOverrides',
       'appPathOverridesDesc',
       'visualsHeader',
@@ -2395,6 +2399,7 @@ declare module 'flashpoint-launcher' {
       'deleteTagCategory',
       'locked',
       'filterIcon',
+      'enterTag',
     ] as const,
     curate: [
       'noCurationSelected',

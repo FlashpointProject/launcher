@@ -5,11 +5,11 @@ import { startAppListening } from '../listenerMiddleware';
 import { incrementLogoVersion, setMainState } from '../main/slice';
 import { createViews } from '../search/slice';
 import store from '../store';
-import { newAppPathOverride, newTagFilterGroup, removeAppPathOverride, removeTagFilterGroup, setExtState, setHomePageBoxOpen, setLogoSet, setUseCustomViews, setUseStoredViews, toggleExcludedLibrary, toggleNativePlatform, updateAppPathOverride, updatePreferences, updateTagFilterGroup } from './slice';
+import { newAppPathOverride, newBannedTag, newTagFilterGroup, removeAppPathOverride, removeBannedTag, removeTagFilterGroup, setExtState, setHomePageBoxOpen, setLogoSet, setUseCustomViews, setUseStoredViews, toggleExcludedLibrary, toggleNativePlatform, updateAppPathOverride, updatePreferences, updateTagFilterGroup } from './slice';
 
 export function addPreferencesMiddleware() {
   startAppListening({
-    matcher: isAnyOf(updatePreferences, setHomePageBoxOpen, setUseStoredViews, setUseCustomViews, newAppPathOverride, removeAppPathOverride, updateAppPathOverride, newTagFilterGroup, removeTagFilterGroup, updateTagFilterGroup, toggleNativePlatform, toggleExcludedLibrary),
+    matcher: isAnyOf(updatePreferences, setHomePageBoxOpen, setUseStoredViews, setUseCustomViews, newAppPathOverride, removeAppPathOverride, updateAppPathOverride, newTagFilterGroup, removeTagFilterGroup, updateTagFilterGroup, toggleNativePlatform, toggleExcludedLibrary, newBannedTag, removeBannedTag),
     effect: async (action: PayloadAction<any>, listenerApi) => {
       sendPrefs();
     }

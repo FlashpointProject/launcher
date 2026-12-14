@@ -4,7 +4,7 @@ import { camelCase, transform } from 'lodash';
 import { fpDatabase } from '.';
 import { axios } from './dns';
 
-export async function syncTags(source: GameMetadataSource): Promise<Date> {
+export async function syncTags(source: GameMetadataSource, bannedTags: string[]): Promise<Date> {
   const tagsUrl = `${source.baseUrl}/api/tags?after=${source.tags.latestUpdateTime}`;
   const nextLatestDate = source.tags.latestUpdateTime;
 
@@ -13,7 +13,24 @@ export async function syncTags(source: GameMetadataSource): Promise<Date> {
     throw 'Failed to search tags';
   });
 
-  const tags = (res.data.tags as RemoteTagRaw[]).map((t) => {
+  let rawTags = res.data.tags as RemoteTagRaw[];
+
+  // Get latest date of newest tag
+  const lastDate = rawTags.reduce((prev, cur) => {
+    const nextDate = cur.date_modified;
+    if ((new Date(prev)) < (new Date(nextDate))) {
+      return nextDate;
+    } else {
+      return prev;
+    }
+  }, nextLatestDate);
+
+  // Prevent saving tag data from banned tags
+  if (bannedTags.length > 0) {
+    rawTags = rawTags.filter((tag) => !bannedTags.includes(tag.name));
+  }
+
+  const tags = rawTags.map((t) => {
     return {
       id: t.id,
       name: t.name,
@@ -25,14 +42,6 @@ export async function syncTags(source: GameMetadataSource): Promise<Date> {
     };
   }) as RemoteTag[];
 
-  const lastDate = tags.reduce((prev, cur) => {
-    const nextDate = cur.dateModified;
-    if ((new Date(prev)) < (new Date(nextDate))) {
-      return nextDate;
-    } else {
-      return prev;
-    }
-  }, nextLatestDate);
   const categories = res.data.categories as RemoteCategory[];
 
   await fpDatabase.updateApplyCategories(categories);
@@ -75,7 +84,7 @@ export async function syncPlatforms(source: GameMetadataSource): Promise<Date> {
   return new Date(lastDate);
 }
 
-export async function syncGames(source: GameMetadataSource, dataPacksFolder: string, beforeChunk?: () => void): Promise<Date> {
+export async function syncGames(source: GameMetadataSource, dataPacksFolder: string, bannedTags: string[], beforeChunk?: () => void): Promise<Date> {
   const capUpdateTime = new Date();
   const gamesUrl = `${source.baseUrl}/api/games`;
   const deletedUrl = `${source.baseUrl}/api/games/deleted`;
@@ -94,6 +103,28 @@ export async function syncGames(source: GameMetadataSource, dataPacksFolder: str
     });
     const data = camelify(res.data) as any as RemoteGamesRes;
 
+    // Get latest data of newest game
+    lastDate = data.games.reduce((prev, cur) => {
+      const nextDate = cur.dateModified;
+      if (new Date(prev) < new Date(nextDate)) {
+        return nextDate;
+      } else {
+        return prev;
+      }
+    }, lastDate);
+
+    // Prevent saving game data from banned tags
+    if (bannedTags.length > 0) {
+      const bannedGameIds = new Set();
+      for (const gameTagRels of Object.entries(data.tagRelations)) {
+        const [gameId, tags] = gameTagRels;
+        if (tags.some((tag: string) => bannedTags.includes(tag))) {
+          bannedGameIds.add(gameId);
+        }
+      }
+      data.games = data.games.filter((game) => !bannedGameIds.has(game.id));
+    }
+
     // TODO: Maybe remove, cheap and dirty way of letting metadata updates still work on older fpfss version
     for (const game of data.games) {
       if (!Object.hasOwn(game, 'ruffleSupport')) {
@@ -109,16 +140,6 @@ export async function syncGames(source: GameMetadataSource, dataPacksFolder: str
     if (beforeChunk) {
       beforeChunk();
     }
-
-    // Store latest date
-    lastDate = data.games.reduce((prev, cur) => {
-      const nextDate = cur.dateModified;
-      if (new Date(prev) < new Date(nextDate)) {
-        return nextDate;
-      } else {
-        return prev;
-      }
-    }, lastDate);
 
     console.log(`${lastDate} - ${nextId}`);
     console.log('applying game update batch');

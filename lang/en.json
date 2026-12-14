@@ -76,6 +76,8 @@
     "nukeTagFilter": "Nuke Tag Filter Group",
     "nukeInProgress": "Nuking Tags, please wait...",
     "deleteTagFilter": "Delete Tag Filter Group",
+    "bannedTags": "Banned Tags",
+    "bannedTagsDesc": "Games with these tags will never be updated or added",
     "appPathOverrides": "App Path Overrides",
     "appPathOverridesDesc": "Overrides the application path on the left with the one on the right when launching games.",
     "visualsHeader": "Visuals",
@@ -442,7 +444,8 @@
     "deleteTag": "Delete Tag",
     "deleteTagCategory": "Delete Tag Category",
     "locked": "Locked while processing...",
-    "filterIcon": "Icon Thumbnail"
+    "filterIcon": "Icon Thumbnail",
+    "enterTag": "Enter Tag..."
   },
   "curate": {
     "noCurationSelected": "No Curation Selected",

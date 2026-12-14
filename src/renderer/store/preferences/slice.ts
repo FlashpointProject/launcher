@@ -98,6 +98,17 @@ const prefsSlice = createSlice({
         };
       }
     },
+    newBannedTag(state: AppPreferencesData, { payload }: PayloadAction<string>) {
+      if (!state.bannedTags.includes(payload)) {
+        state.bannedTags.push(payload);
+      }
+    },
+    removeBannedTag(state: AppPreferencesData, { payload }: PayloadAction<string>) {
+      const index = state.bannedTags.findIndex(n => n === payload);
+      if (index !== -1) {
+        state.bannedTags.splice(index, 1);
+      }
+    },
     newTagFilterGroup(state: AppPreferencesData, { payload }: PayloadAction<TagFilterGroup | undefined>) {
       if (payload !== undefined) {
         state.tagFilters.push(payload);
@@ -187,6 +198,8 @@ export const {
   newAppPathOverride,
   removeAppPathOverride,
   updateAppPathOverride,
+  newBannedTag,
+  removeBannedTag,
   newTagFilterGroup,
   removeTagFilterGroup,
   updateTagFilterGroup,

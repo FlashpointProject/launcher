@@ -399,7 +399,8 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
       const newDate = new Date();
       let lastDate = new Date();
       const lastDatePlats = await syncPlatforms(source);
-      const lastDateTags = await syncTags(source);
+      // TODO banned tags
+      const lastDateTags = await syncTags(source, []);
       if (lastDatePlats > lastDateTags) {
         lastDate = lastDatePlats;
       } else {
@@ -547,7 +548,8 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
       updateToast('Updating Platforms...');
       const lastDatePlats = await syncPlatforms(source);
       updateToast('Updating Tags...');
-      const lastDateTags = await syncTags(source);
+      // TODO banned tags
+      const lastDateTags = await syncTags(source, []);
 
       if (lastDatePlats > lastDateTags) {
         lastDate = lastDatePlats;
@@ -567,7 +569,8 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
       const dataPacksFolder = path.join(state.config.flashpointPath, state.preferences.dataPacksFolderPath);
       let chunk = 0;
       updateToast('Updating Games...');
-      lastDate = await syncGames(source, dataPacksFolder, () => {
+      // TODO banned tags
+      lastDate = await syncGames(source, dataPacksFolder, [], () => {
         chunk = chunk + 1;
         updateToast(`Updating Games... (Batch ${chunk} of ${chunks})`);
       });
@@ -1050,7 +1053,7 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
     const gameDataList = await fpDatabase.findGameData(id);
     return Promise.all(gameDataList.map(gd => verifyGameDataOnDisk(state, gd)));
   });
-  
+
 
   state.socketServer.register(BackIn.SAVE_GAME_DATAS, async (event, data) => {
     // Ignore presentOnDisk, client isn't the most aware
@@ -2417,7 +2420,7 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
   });
 
   state.socketServer.register(BackIn.CURATE_FROM_GAME, async (event, gameId, taskId) => {
-    return makeCurationFromGame(state, gameId, false, taskId);
+    return makeCurationFromGame(state, gameId, false);
   });
 
   state.socketServer.register(BackIn.CURATE_CREATE_CURATION, async (event, folder, meta) => {
@@ -2849,7 +2852,7 @@ export async function broadcastGameUpdate(state: BackState, id: string) {
 async function verifyGameDataOnDisk(state: BackState, gameData: GameData): Promise<GameData> {
   const gameDataFilename = getGameDataFilename(gameData);
   const filePath = path.join(state.config.flashpointPath, state.preferences.dataPacksFolderPath, gameDataFilename);
-  
+
   try {
     await fs.promises.access(filePath, fs.constants.F_OK);
     // File exists on disk

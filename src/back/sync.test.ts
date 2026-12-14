@@ -75,7 +75,7 @@ describe('metadata sync', () => {
       },
     });
 
-    const date = await syncTags(source());
+    const date = await syncTags(source(), []);
 
     expect(mockAxios.get).toHaveBeenCalledWith(
       'http://metadata/api/tags?after=2000-01-01T00:00:00.000Z',
@@ -89,6 +89,43 @@ describe('metadata sync', () => {
       deleted: false,
     })]);
     expect(date).toEqual(new Date('2020-01-01T00:00:00.000Z'));
+  });
+
+  it('skips banned tags but keeps the newest date before filtering', async () => {
+    mockAxios.get.mockResolvedValue({
+      data: {
+        tags: [
+          {
+            id: 1,
+            name: 'Action',
+            description: 'Fast',
+            category: 'genre',
+            date_modified: '2020-01-01T00:00:00.000Z',
+            aliases: 'a',
+            Deleted: false,
+          },
+          {
+            id: 2,
+            name: 'Banned',
+            description: 'Not allowed',
+            category: 'genre',
+            date_modified: '2021-06-01T00:00:00.000Z',
+            aliases: 'b',
+            Deleted: false,
+          },
+        ],
+        categories: [{ id: 1, name: 'genre' }],
+      },
+    });
+
+    const date = await syncTags(source(), ['Banned']);
+
+    expect(mockDb.updateApplyTags).toHaveBeenCalledWith([expect.objectContaining({
+      id: 1,
+      name: 'Action',
+    })]);
+    expect(mockDb.updateApplyTags.mock.calls[0][0]).toHaveLength(1);
+    expect(date).toEqual(new Date('2021-06-01T00:00:00.000Z'));
   });
 
   it('syncs platforms', async () => {
@@ -136,7 +173,7 @@ describe('metadata sync', () => {
       };
     });
 
-    const date = await syncGames(source(), '/data-packs', beforeChunk);
+    const date = await syncGames(source(), '/data-packs', [], beforeChunk);
 
     expect(beforeChunk).toHaveBeenCalledTimes(1);
     expect(mockDb.updateApplyGames).toHaveBeenCalledTimes(1);
@@ -155,6 +192,44 @@ describe('metadata sync', () => {
     expect(urls[0]).toContain('after=2001-01-01T00:00:00.000Z');
     expect(urls[1]).toContain('afterId=g1');
     expect(urls[2]).toBe('http://metadata/api/games/deleted');
+  });
+
+  it('skips games with banned tag relations but keeps the newest date before filtering', async () => {
+    mockAxios.get.mockImplementation(async (url: string) => {
+      if (url.includes('/api/games/deleted')) {
+        return { data: { games: [] } };
+      }
+      if (url.includes('afterId=g1')) {
+        return { data: { games: [], tagRelations: {} } };
+      }
+      return {
+        data: {
+          games: [
+            {
+              id: 'g1',
+              title: 'Allowed Game',
+              date_modified: '2020-01-01T00:00:00.000Z',
+            },
+            {
+              id: 'g2',
+              title: 'Banned Game',
+              date_modified: '2021-06-01T00:00:00.000Z',
+            },
+          ],
+          tagRelations: {
+            g1: ['Action'],
+            g2: ['Banned'],
+          },
+        },
+      };
+    });
+
+    const date = await syncGames(source(), '/data-packs', ['Banned']);
+
+    expect(mockDb.updateApplyGames).toHaveBeenCalledTimes(1);
+    const [applied] = mockDb.updateApplyGames.mock.calls[0];
+    expect(applied.games.map((g: any) => g.id)).toEqual(['g1']);
+    expect(date).toEqual(new Date('2021-06-01T00:00:00.000Z'));
   });
 
   it('syncs game redirects', async () => {

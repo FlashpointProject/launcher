@@ -4,7 +4,7 @@ import { createErrorDialog, createErrorDialogWithPrefix, createNewDialog } from 
 import { useAppDispatch, useAppSelector } from '@renderer/hooks/useAppSelector';
 import { useLocalization } from '@renderer/hooks/useLocalization';
 import { cancelDialog } from '@renderer/store/main/slice';
-import { newAppPathOverride, newTagFilterGroup, removeAppPathOverride, removeTagFilterGroup, setLogoSet, setUseCustomViews, setUseStoredViews, toggleExcludedLibrary, toggleNativePlatform, updateAppPathOverride, updatePreferences, updateTagFilterGroup } from '@renderer/store/preferences/slice';
+import { newAppPathOverride, newBannedTag, newTagFilterGroup, removeAppPathOverride, removeBannedTag, removeTagFilterGroup, setLogoSet, setUseCustomViews, setUseStoredViews, toggleExcludedLibrary, toggleNativePlatform, updateAppPathOverride, updatePreferences, updateTagFilterGroup } from '@renderer/store/preferences/slice';
 import { GENERAL_VIEW_ID } from '@renderer/store/search/slice';
 import { BackIn } from '@shared/back/types';
 import { ScreenshotPreviewMode } from '@shared/BrowsePageLayout';
@@ -25,6 +25,7 @@ import {
   isFlashpointValidCheck,
   joinLibraryRoute
 } from '../../Util';
+import { BannedTagsEditor } from '../BannedTagsEditor';
 import { CheckBox } from '../CheckBox';
 import { ConfigBox, ConfigBoxInner, ConfigSection } from '../ConfigBox';
 import { ConfigBoxButton, ConfigBoxInnerButton } from '../ConfigBoxButton';
@@ -62,6 +63,7 @@ export function ConfigPage() {
   const dispatch = useAppDispatch();
   const [editingTagFilterGroupIdx, setEditingTagFilterGroupIdx] = useState<number>();
   const [editingTagFilterGroup, setEditingTagFilterGroup] = useState<TagFilterGroup>();
+  const [bannedTagsDialogOpen, setBannedTagsDialogOpen] = useState(false);
   const [flashpointPath, setFlashpointPath] = useState(window.Shared.rawFlashpointPath);
   const [isFlashpointPathValid, setIsFlashpointPathValid] = useState<boolean>();
 
@@ -813,6 +815,12 @@ export function ConfigPage() {
                   icon='plus' />
               </div>
             </ConfigBox>
+            {/* Banned Tags */}
+            <ConfigBoxButton
+              title={strings.bannedTags}
+              description={strings.bannedTagsDesc}
+              value={allStrings.curate.headerEditCuration}
+              onClick={() => setBannedTagsDialogOpen(true)}/>
             {/* Random Libraries */}
             <ConfigBoxMultiSelect
               title={strings.randomLibraries}
@@ -989,6 +997,15 @@ export function ConfigPage() {
             showExtreme={preferences.browsePageShowExtreme}
             tagCategories={tagCategories}
             activeTagFilterGroups={preferences.tagFilters.filter((tfg, index) => (tfg.enabled || (tfg.extreme && !preferences.browsePageShowExtreme)) && index != editingTagFilterGroupIdx)} />
+        </FloatingContainer>
+      )}
+      { bannedTagsDialogOpen && (
+        <FloatingContainer>
+          <BannedTagsEditor
+            bannedTags={preferences.bannedTags}
+            onAddTag={(tag) => dispatch(newBannedTag(tag))}
+            onRemoveTag={(tag) => dispatch(removeBannedTag(tag))}
+            closeEditor={() => setBannedTagsDialogOpen(false)} />
         </FloatingContainer>
       )}
     </div>

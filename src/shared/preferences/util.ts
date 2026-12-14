@@ -96,6 +96,7 @@ export const defaultPreferencesData: Readonly<AppPreferencesData> = Object.freez
   minimizedHomePageBoxes: [],
   hideExtremeScreenshots: true,
   updateFeedUrl: 'https://bluemaxima.org/flashpoint/updateFeed/stable.txt',
+  bannedTags: [],
   fancyAnimations: true,
   searchLimit: 0,
   onlineManual: 'https://flashpointproject.github.io/manual/',
@@ -214,6 +215,7 @@ export function overwritePreferenceData(
   parser.prop('onlineManual',                  v => source.onlineManual                  = str(v), true);
   parser.prop('offlineManual',                 v => source.offlineManual                 = str(v), true);
   parser.prop('fancyAnimations',               v => source.fancyAnimations               = !!v, true);
+  parser.prop('bannedTags',                    v => source.bannedTags                    = strArray(v), true);
   parser.prop('useCustomTitlebar',             v => source.useCustomTitlebar             = !!v, true);
   parser.prop('searchLimit',                   v => source.searchLimit                   = num(v), true);
   parser.prop('server',                        v => source.server                        = str(v), true);
@@ -425,6 +427,13 @@ function parseAdvancedFilterAndToggles(parser: IObjectParserProp<AdvancedFilterA
   parser.prop('publisher', v => output.publisher = !!v, true);
   parser.prop('series', v => output.series = !!v, true);
   parser.prop('ruffleSupport', v => output.ruffleSupport = !!v, true);
+  parser.prop('ext', true).mapRaw((extToggles, extId) => {
+    if (isRecord(extToggles)) {
+      output.ext[extId] = Object.fromEntries(
+        Object.entries(extToggles).map(([key, value]) => [key, !!value])
+      );
+    }
+  });
 }
 
 function parseAdvancedFilter(parser: IObjectParserProp<AdvancedFilter>, output: AdvancedFilter) {
@@ -439,7 +448,32 @@ function parseAdvancedFilter(parser: IObjectParserProp<AdvancedFilter>, output: 
   parser.prop('publisher', true).mapRaw((item, index) => output.publisher[index] = parseAdvancedFilterToggle(str(item)));
   parser.prop('series', true).mapRaw((item, index) => output.series[index] = parseAdvancedFilterToggle(str(item)));
   parser.prop('ruffleSupport', true).mapRaw((item, index) => output.ruffleSupport[index] = parseAdvancedFilterToggle(str(item)));
+  const extParser = parser.prop('ext', true);
+  extParser.prop('bools', true).mapRaw((extBools, extId) => {
+    if (isRecord(extBools)) {
+      output.ext.bools[extId] = Object.fromEntries(
+        Object.entries(extBools).map(([key, value]) => [key, !!value])
+      );
+    }
+  });
+  extParser.prop('toggles', true).mapRaw((extToggles, extId) => {
+    if (isRecord(extToggles)) {
+      const toggles: Record<string, Record<string, AdvancedFilterToggle>> = {};
+      for (const [key, values] of Object.entries(extToggles)) {
+        if (isRecord(values)) {
+          toggles[key] = Object.fromEntries(
+            Object.entries(values).map(([value, toggle]) => [value, parseAdvancedFilterToggle(str(toggle))])
+          );
+        }
+      }
+      output.ext.toggles[extId] = toggles;
+    }
+  });
   parseAdvancedFilterAndToggles(parser.prop('andToggles'), output.andToggles);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function parseExtOrder(parser: IObjectParserProp<ExtOrder>, output: ExtOrder) {

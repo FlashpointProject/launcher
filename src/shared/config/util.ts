@@ -12,7 +12,6 @@ type IConfigDataDefaults = {
 /** Default config values used as a "base" for the different platform defaults. */
 const configDataDefaultBase: Readonly<AppConfigData> = Object.freeze({
   flashpointPath: '',
-  useCustomTitlebar: false,
   startServer: true,
   backPortMin: 12001,
   backPortMax: 12100,

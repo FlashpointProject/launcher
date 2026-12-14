@@ -134,6 +134,7 @@ export function TagFilterGroupEditor(props: TagFilterGroupEditorProps) {
             text={editTag}
             suggestions={tagSuggestions}
             categories={props.tagCategories}
+            placeholder={strings.tags.enterTag}
             onTagEditableSelect={(tag) => onRemoveTag(tag)}
             onTagSuggestionSelect={(suggestion) => onTagSubmit(suggestion.name)}
             onChange={(event) => updateSuggestions(event.target.value)}
