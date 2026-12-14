@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unsafe-declaration-merging */
 import { BackOut } from '@shared/back/types';
+import { downloadFile } from '@shared/Util';
 import { getGameDataFilename } from '@shared/utils/misc';
+import { throttle } from '@shared/utils/throttle';
 import { AxiosError } from 'axios';
 import { DownloaderStatus, DownloadTask, DownloadTaskStatus, DownloadWorkerState, Game, GameDataSource } from 'flashpoint-launcher';
 import * as fs from 'fs-extra';
@@ -11,6 +13,8 @@ import { downloadGameData } from './download';
 import { BackState } from './types';
 import { EventQueue } from './util/EventQueue';
 import { promiseSleep } from './util/misc';
+import { SpeedTracker } from './util/SpeedTracker';
+import { TokenBucket } from './util/TokenBucket';
 import { WrappedEventEmitter } from './util/WrappedEventEmitter';
 
 export interface Downloader {
@@ -34,9 +38,11 @@ export class Downloader extends WrappedEventEmitter {
   private idleWorkers: DownloadWorker[] = []; // Array of idle workers
   public databaseQueue: EventQueue = new EventQueue;
   public status: DownloaderStatus;
+  public readonly speedBucket: TokenBucket;
   private total: number = 0;
   private done: number = 0;
   private failures: number = 0;
+  private metricsTimer: NodeJS.Timeout | undefined;
 
   constructor(
     public readonly flashpointPath: string,
@@ -48,6 +54,7 @@ export class Downloader extends WrappedEventEmitter {
     workerCount: number
   ) {
     super();
+    this.speedBucket = new TokenBucket(Math.max(0, state.preferences?.downloadRateLimit ?? 0) * 1024);
     log.debug('Downloads', `Starting downloader with ${workerCount} workers`);
     for (let i = 0; i < workerCount; i++) {
       const worker = new DownloadWorker(this, i + 1);
@@ -60,6 +67,7 @@ export class Downloader extends WrappedEventEmitter {
   public start() {
     if (this.status === 'stopped') {
       this.status = 'running';
+      this.startMetricsTimer();
       for (let i = 0; i < this.workers.length; i++) {
         const nextTask = this.getNextTask();
         if (nextTask) {
@@ -74,6 +82,7 @@ export class Downloader extends WrappedEventEmitter {
   public stop() {
     if (this.status === 'running') {
       this.status = 'stopped';
+      this.stopMetricsTimer();
       // Abort all workers and reset them to the idle queue
       for (const worker of this.workers) {
         worker.abort();
@@ -86,6 +95,7 @@ export class Downloader extends WrappedEventEmitter {
 
   public async clear() {
     this.status = 'stopped';
+    this.stopMetricsTimer();
     for (const worker of this.workers) {
       worker.abort();
     }
@@ -102,6 +112,7 @@ export class Downloader extends WrappedEventEmitter {
       total: 0,
       done: 0,
       failures: 0,
+      bytesPerSecond: 0,
     });
   }
 
@@ -115,6 +126,15 @@ export class Downloader extends WrappedEventEmitter {
 
   public getFailures(): number {
     return this.failures;
+  }
+
+  public getTotalRate(): number {
+    return this.workers.reduce((sum, worker) => sum + worker.getRate(), 0);
+  }
+
+  public setRateLimit(bytesPerSecond: number): void {
+    this.speedBucket.setRate(Math.max(0, bytesPerSecond));
+    this.sendStatusUpdate();
   }
 
   public getTasks(): Record<string, DownloadTask> {
@@ -154,7 +174,30 @@ export class Downloader extends WrappedEventEmitter {
       total: this.total,
       done: this.done,
       failures: this.failures,
+      bytesPerSecond: this.getTotalRate(),
     });
+  }
+
+  private startMetricsTimer() {
+    if (this.metricsTimer !== undefined) {
+      return;
+    }
+    this.metricsTimer = setInterval(() => {
+      if (this.status !== 'running') {
+        return;
+      }
+      for (const worker of this.workers) {
+        this.broadcastWorkerState(worker);
+      }
+      this.sendStatusUpdate();
+    }, 500);
+  }
+
+  private stopMetricsTimer() {
+    if (this.metricsTimer !== undefined) {
+      clearInterval(this.metricsTimer);
+      this.metricsTimer = undefined;
+    }
   }
 
   public addTask(game: Game): boolean {
@@ -197,7 +240,11 @@ export class Downloader extends WrappedEventEmitter {
 
   // Mark the URL as successfully processed
   public signalStatus(worker: DownloadWorker, gameId: string, status: DownloadTaskStatus, errors: string[]): void {
-    this.idleWorkers.push(worker);
+    worker.finishTask();
+    this.broadcastWorkerState(worker);
+    if (!this.idleWorkers.includes(worker)) {
+      this.idleWorkers.push(worker);
+    }
     if (this.tasks[gameId]) {
       if (this.status === 'running') {
         this.tasks[gameId].status = status;
@@ -230,6 +277,11 @@ export class Downloader extends WrappedEventEmitter {
   }
 
   public onWorkerUpdate(worker: DownloadWorker) {
+    this.broadcastWorkerState(worker);
+    this.sendStatusUpdate();
+  }
+
+  private broadcastWorkerState(worker: DownloadWorker) {
     const state = worker.getState();
     this.state.socketServer.broadcast(BackOut.UPDATE_DOWNLOADER_STATE_WORKER, state);
     this.emit('workerChange', state);
@@ -243,11 +295,17 @@ class DownloadWorker {
   private stepProgress = 0.0;
   private taskText = '';
   private statusText = '';
+  private bytesDownloaded = 0;
+  private bytesTotal = 0;
+  private speedTracker = new SpeedTracker();
+  private notifyProgress: () => void;
 
   constructor(
     private downloader: Downloader,
     private id: number,
-  ) {}
+  ) {
+    this.notifyProgress = throttle(() => this.downloader.onWorkerUpdate(this), 200);
+  }
 
   public getState(): DownloadWorkerState {
     return {
@@ -257,7 +315,43 @@ class DownloadWorker {
       stepProgress: this.stepProgress,
       taskText: this.taskText,
       text: this.statusText,
+      bytesDownloaded: this.bytesDownloaded,
+      bytesTotal: this.bytesTotal,
+      bytesPerSecond: this.speedTracker.getRate(),
     };
+  }
+
+  public getRate(): number {
+    return this.speedTracker.getRate();
+  }
+
+  public finishTask(): void {
+    this.resetTransferMetrics();
+    this.step = 1;
+    this.stepProgress = 0;
+    this.taskText = '';
+    this.statusText = '';
+  }
+
+  private resetTransferMetrics(): void {
+    this.speedTracker.reset();
+    this.bytesDownloaded = 0;
+    this.bytesTotal = 0;
+  }
+
+  private updateDownloadedBytes(bytes: number): void {
+    if (!Number.isFinite(bytes)) {
+      return;
+    }
+    const clamped = Math.max(this.bytesDownloaded, bytes);
+    const delta = clamped - this.bytesDownloaded;
+    if (delta > 0) {
+      this.speedTracker.add(delta);
+    }
+    this.bytesDownloaded = clamped;
+    if (this.bytesTotal < clamped) {
+      this.bytesTotal = clamped;
+    }
   }
 
   // Start the worker to begin processing URLs
@@ -272,6 +366,7 @@ class DownloadWorker {
     this.step = 1;
     this.stepProgress = 0;
     this.statusText = 'Downloading logo...';
+    this.resetTransferMetrics();
     this.downloader.onWorkerUpdate(this);
     const gameInfo = task.game;
     const gameId = gameInfo.id;
@@ -302,9 +397,11 @@ class DownloadWorker {
       return;
     }
 
-    this.downloader.onWorkerUpdate(this);
     this.statusText = 'Downloading screenshot...';
     this.step = 2;
+    this.stepProgress = 0;
+    this.resetTransferMetrics();
+    this.downloader.onWorkerUpdate(this);
 
     if (!fs.existsSync(ssPath)) {
       try {
@@ -319,15 +416,16 @@ class DownloadWorker {
       return;
     }
 
-    this.downloader.onWorkerUpdate(this);
     this.statusText = 'Downloading game data...';
     this.step = 3;
+    this.stepProgress = 0;
+    this.resetTransferMetrics();
+    this.downloader.onWorkerUpdate(this);
 
     const foundGameData = await fpDatabase.findGameData(game.id);
 
     // Download game data
     if (foundGameData) {
-      this.stepProgress = 0;
       for (const gameData of foundGameData) {
         // Calc the path on disk and check if the file already matches
         const realPath = path.join(this.downloader.flashpointPath, this.downloader.dataPacksFolderPath, getGameDataFilename(gameData));
@@ -358,11 +456,29 @@ class DownloadWorker {
         }
 
         // Did not find matching file, try and download
+        this.resetTransferMetrics();
+        this.stepProgress = 0;
         try {
           await downloadGameData(gameData.id, this.downloader.state, signal, (progress) => {
-            this.stepProgress = progress / 100;
-            this.downloader.onWorkerUpdate(this);
-          }, () => {});
+            this.stepProgress = Math.max(0, Math.min(1, progress / 100));
+            if (this.bytesTotal > 0) {
+              this.updateDownloadedBytes(this.bytesTotal * this.stepProgress);
+            }
+            this.notifyProgress();
+          }, (details) => {
+            if (details.downloadSize > 0) {
+              this.bytesTotal = details.downloadSize;
+            }
+            if (details.downloadedSize !== undefined) {
+              this.updateDownloadedBytes(details.downloadedSize);
+            } else if (this.bytesTotal > 0) {
+              this.updateDownloadedBytes(this.bytesTotal * this.stepProgress);
+            }
+            this.notifyProgress();
+          }, this.downloader.speedBucket);
+          if (this.bytesTotal > 0) {
+            this.updateDownloadedBytes(this.bytesTotal);
+          }
         } catch (e) {
           errors.push(`Failed downloading game data: ${e}`);
         }
@@ -387,22 +503,36 @@ class DownloadWorker {
 
   private async downloadImage(subPath: string, signal: AbortSignal) {
     const url = this.downloader.onDemandBaseUrl + (this.downloader.onDemandBaseUrl.endsWith('/') ? '' : '/') + subPath;
-    await axios.get(url, { responseType: 'arraybuffer', signal })
-    .then(async (res) => {
-      // Save response to image file
-      const imageData = res.data;
+    const imageFolder = path.join(this.downloader.flashpointPath, this.downloader.imageFolderPath);
+    const filePath = path.join(imageFolder, subPath);
+    await fs.ensureDir(path.dirname(filePath));
 
-      const imageFolder = path.join(this.downloader.flashpointPath, this.downloader.imageFolderPath);
-      const filePath = path.join(imageFolder, subPath);
-
-      await fs.ensureDir(path.dirname(filePath));
-      await fs.promises.writeFile(filePath, imageData, 'binary');
-    })
-    .catch((err: AxiosError) => {
-      if (err.response?.status !== 404) {
+    this.resetTransferMetrics();
+    this.stepProgress = 0;
+    try {
+      await downloadFile(axios, url, filePath, signal,
+        (percent) => {
+          this.stepProgress = Math.max(0, Math.min(1, percent / 100));
+          this.notifyProgress();
+        },
+        (details) => {
+          if (details.downloadSize > 0) {
+            this.bytesTotal = details.downloadSize;
+          }
+          if (details.downloadedSize !== undefined) {
+            this.updateDownloadedBytes(details.downloadedSize);
+          }
+          this.notifyProgress();
+        },
+        undefined,
+        this.downloader.speedBucket);
+      this.stepProgress = 1;
+      this.downloader.onWorkerUpdate(this);
+    } catch (err) {
+      if ((err as AxiosError).response?.status !== 404) {
         throw err;
       }
-    });
+    }
   }
 
   // Abort the current task

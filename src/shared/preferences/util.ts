@@ -74,6 +74,7 @@ export const defaultPreferencesData: Readonly<AppPreferencesData> = Object.freez
   onDemandImages: true,
   onDemandImagesCompressed: true,
   onDemandBaseUrl: 'https://infinity.unstable.life/images/',
+  downloadRateLimit: 0,
   browserModeProxy: 'localhost:22500',
   showLogSource: Object.freeze({
     // (Add log sources that should be hidden by default here)
@@ -206,6 +207,7 @@ export function overwritePreferenceData(
   parser.prop('onDemandImagesCompressed',      v => source.onDemandImagesCompressed      = !!v, true);
   parser.prop('browserModeProxy',              v => source.browserModeProxy              = str(v), true);
   parser.prop('onDemandBaseUrl',               v => source.onDemandBaseUrl               = parseVarStr(str(v)), true);
+  parser.prop('downloadRateLimit',             v => source.downloadRateLimit             = Math.max(0, num(v)), true);
   parser.prop('excludedRandomLibraries',       v => source.excludedRandomLibraries       = strArray(v), true);
   parser.prop('minimizedHomePageBoxes',        v => source.minimizedHomePageBoxes        = strArray(v), true);
   parser.prop('nativePlatforms',               v => source.nativePlatforms               = strArray(v), true);

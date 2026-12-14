@@ -1676,3 +1676,12 @@ body {
   text-align: right;
   margin-top: 2px;
 }
+
+.downloads-worker__stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.75em;
+  color: var(--layout__secondary-text-color);
+  margin-top: 2px;
+}

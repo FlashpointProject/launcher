@@ -1145,6 +1145,8 @@ declare module 'flashpoint-launcher' {
     onDemandImagesCompressed: boolean;
     /** Base URL of the server to download missing thumbnails/screenshots from. */
     onDemandBaseUrl: string;
+    /** Maximum download rate for the downloader in KB/s (0 = unlimited) */
+    downloadRateLimit: number;
     /** Proxy server to use during Browser Mode */
     browserModeProxy: string;
     /** Sources to show/hide in the log page. */
@@ -1397,6 +1399,7 @@ declare module 'flashpoint-launcher' {
     total: number;
     done: number;
     failures: number;
+    bytesPerSecond: number;
   }
 
   type DownloaderStatus = 'running' | 'stopped';
@@ -1410,6 +1413,9 @@ declare module 'flashpoint-launcher' {
     stepProgress: number;
     taskText: string;
     text: string;
+    bytesDownloaded: number;
+    bytesTotal: number;
+    bytesPerSecond: number;
   }
 
   type DownloadTask = {
@@ -1429,6 +1435,7 @@ declare module 'flashpoint-launcher' {
     total: number;
     done: number;
     failures: number;
+    bytesPerSecond: number;
   }
 
   type ManagedChildProcessEvents = {
@@ -2678,10 +2685,19 @@ declare module 'flashpoint-launcher' {
     upgrades: DynamicLangCategory;
   }
 
+  type DownloadDetails = {
+    downloadSize: number;
+    downloadedSize?: number;
+  }
+
+  type DownloadRateLimiter = {
+    acquire(bytes: number, signal?: AbortSignal): Promise<void>;
+  }
+
   type GameDataProvider = {
     id: string;
     name: string;
-    downloadGame(source: GameDataSource, gameData: GameData, dataPacksFolderPath: string, abortSignal: AbortSignal, onProgress?: (percent: number) => void, onDetails?: (details: DownloadDetails) => void): Promise<boolean>;
+    downloadGame(source: GameDataSource, gameData: GameData, dataPacksFolderPath: string, abortSignal: AbortSignal, onProgress?: (percent: number) => void, onDetails?: (details: DownloadDetails) => void, speedBucket?: DownloadRateLimiter): Promise<boolean>;
   }
 
   type GameOfTheDay = {

@@ -1,15 +1,15 @@
 import { PartialGameData } from '@fparchive/flashpoint-archive';
-import { DownloadDetails } from '@shared/back/types';
+import { DownloadDetails, DownloadRateLimiter } from '@shared/back/types';
 import { GameData } from 'flashpoint-launcher';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fpDatabase } from '.';
 import { BackState } from './types';
 import { EventQueue } from './util/EventQueue';
-import { onDidInstallGameData } from './util/events';
 
 export async function downloadGameData(gameDataId: number, state: BackState, abortSignal: AbortSignal,
-  onProgress?: (percent: number) => void, onDetails?: (details: DownloadDetails) => void): Promise<void> {
+  onProgress?: (percent: number) => void, onDetails?: (details: DownloadDetails) => void,
+  speedBucket?: DownloadRateLimiter): Promise<void> {
   const gameData = await fpDatabase.findGameDataById(gameDataId);
   log.debug('Game Launcher', `Checking ${state.preferences.gameDataSources.length} Sources for this GameData...`);
   const errors = [];
@@ -19,7 +19,7 @@ export async function downloadGameData(gameDataId: number, state: BackState, abo
         log.debug('Launcher', `testing ${provider.name}`);
         const dataPacksFullPath = path.join(state.config.flashpointPath, state.preferences.dataPacksFolderPath);
         try {
-          const success = await provider.downloadGame(source, gameData, dataPacksFullPath, abortSignal, onProgress, onDetails);
+          const success = await provider.downloadGame(source, gameData, dataPacksFullPath, abortSignal, onProgress, onDetails, speedBucket);
           if (success) {
             return;
           }

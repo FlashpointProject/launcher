@@ -211,7 +211,8 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
       workers: state.downloader.getWorkerStates(),
       total: state.downloader.getTotal(),
       done: state.downloader.getDone(),
-      failures: state.downloader.getFailures()
+      failures: state.downloader.getFailures(),
+      bytesPerSecond: state.downloader.getTotalRate()
     };
   });
 
@@ -1402,7 +1403,11 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
       state.socketServer.broadcast(BackOut.LANGUAGE_CHANGE, state.languageContainer);
     }
 
+    const previousRateLimit = state.preferences.downloadRateLimit;
     state.preferences = data;
+    if (data.downloadRateLimit !== undefined && data.downloadRateLimit !== previousRateLimit) {
+      state.downloader.setRateLimit(Math.max(0, data.downloadRateLimit) * 1024);
+    }
     state.prefsQueue.push(() => {
       PreferencesFile.saveFile(path.join(state.config.flashpointPath, PREFERENCES_FILENAME), state.preferences, state);
     });

@@ -11,6 +11,7 @@ const initialState: DownloadsState = {
   total: 0,
   done: 0,
   failures: 0,
+  bytesPerSecond: 0,
 };
 
 export type UpdateDownloaderTaskAction = DownloadTask;
@@ -75,6 +76,7 @@ const downloadsSlice = createSlice({
       state.total = payload.total;
       state.done = payload.done;
       state.failures = payload.failures;
+      state.bytesPerSecond = payload.bytesPerSecond ?? 0;
 
       if (state.state !== payload.status) {
         state.state = payload.status;

@@ -3783,6 +3783,19 @@ body {
   margin-top: 0.5rem;
 }
 
+.downloads-page__rate-limit {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.7em;
+  font-weight: normal;
+  margin-top: 0.5rem;
+}
+
+.downloads-page__rate-limit-input {
+  width: 5rem;
+}
+
 .downloads-page__data {
   display: flex;
   flex-direction: column;

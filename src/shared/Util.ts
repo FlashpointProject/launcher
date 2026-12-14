@@ -1,9 +1,8 @@
-import { TokenBucket } from '@back/util/TokenBucket';
 import * as axiosImport from 'axios';
 import { AdditionalApp, AppConfigData, ContentTree, ContentTreeNode, FlatContentTree, Game, Platform, Tag, TagFilterGroup } from 'flashpoint-launcher';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { DownloadDetails } from './back/types';
+import { DownloadDetails, DownloadRateLimiter } from './back/types';
 import { parseVariableString } from './utils/VariableString';
 import { throttle } from './utils/throttle';
 
@@ -399,11 +398,11 @@ const TB = GB * 1024;
  * @returns Size, but in a more human readable format.
  */
 export function sizeToString(size: number, precision = 3): string {
-  if (size < KB) { return `${size}B`; }
-  if (size < MB) { return `${(size / KB).toPrecision(precision)}KB`; }
-  if (size < GB) { return `${(size / MB).toPrecision(precision)}MB`; }
-  if (size < TB) { return `${(size / GB).toPrecision(precision)}GB`; }
-  return `${(size / TB).toPrecision(precision)}TB`;
+  if (size < KB) { return `${size} B`; }
+  if (size < MB) { return `${(size / KB).toPrecision(precision)} KB`; }
+  if (size < GB) { return `${(size / MB).toPrecision(precision)} MB`; }
+  if (size < TB) { return `${(size / GB).toPrecision(precision)} GB`; }
+  return `${(size / TB).toPrecision(precision)} TB`;
 }
 
 /**
@@ -453,49 +452,102 @@ export function tagSort(tagA: Tag, tagB: Tag): number {
 
 export async function downloadFile(axios: axiosImport.AxiosInstance, url: string, filePath: string, abortSignal?: AbortSignal,
   onProgress?: (percent: number) => void, onDetails?: (details: DownloadDetails) => void, options?: axiosImport.AxiosRequestConfig,
-  speedBucket?: TokenBucket): Promise<number> {
+  speedBucket?: DownloadRateLimiter): Promise<number> {
+  let res;
   try {
-    const res = await axios.get(url, {
+    res = await axios.get(url, {
       ...options,
       responseType: 'stream',
       signal: abortSignal
     });
-    let progress = 0;
-    const contentLength = Number(res.headers['content-length'] ?? 0);
-    if (onDetails !== undefined) {
-      onDetails({ downloadSize: contentLength });
-    }
-    const progressThrottle = onProgress && throttle(onProgress, 200);
-    const fileStream = fs.createWriteStream(filePath);
-    return new Promise<number>((resolve, reject) => {
-      fileStream.on('close', () => {
-        resolve(res.status);
-      });
-      res.data.on('end', () => {
-        fileStream.close();
-        if (onProgress !== undefined) {
-          onProgress(100);
-        }
-      });
-      res.data.on('data', (chunk: any) => {
-        progress = progress + chunk.length;
-        if (progressThrottle !== undefined) {
-          progressThrottle((progress / contentLength) * 100);
-        }
-        fileStream.write(chunk);
-      });
-      res.data.on('error', async () => {
-        fileStream.close(() => {
-          if (fs.existsSync(filePath))
-          {
-            fs.unlinkSync(filePath);
-          }
-        });
-        reject(res.status);
-      });
-    });
   } catch (error) {
+    if (axiosImport.isAxiosError(error)) {
+      throw error;
+    }
     throw `Error opening Axios request. Do you have internet access?: ${error}`;
+  }
+
+  let progress = 0;
+  const contentLength = Number(res.headers['content-length'] ?? 0);
+  onDetails?.({ downloadSize: contentLength, downloadedSize: 0 });
+
+  const reportProgress = throttle(() => {
+    if (onProgress !== undefined && contentLength > 0) {
+      onProgress((progress / contentLength) * 100);
+    }
+    if (onDetails !== undefined) {
+      onDetails({ downloadSize: contentLength, downloadedSize: progress });
+    }
+  }, 200);
+
+  const fileStream = fs.createWriteStream(filePath);
+  let fileError: Error | undefined;
+  const onFileError = (error: Error) => { fileError = error; };
+  fileStream.on('error', onFileError);
+
+  try {
+    for await (const chunk of res.data) {
+      if (speedBucket !== undefined) {
+        await speedBucket.acquire(chunk.length, abortSignal);
+      }
+      if (abortSignal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError');
+      }
+      if (fileError !== undefined) {
+        throw fileError;
+      }
+
+      progress += chunk.length;
+      if (onProgress !== undefined || onDetails !== undefined) {
+        reportProgress();
+      }
+
+      if (!fileStream.write(chunk)) {
+        await new Promise<void>((resolve, reject) => {
+          const onDrain = () => { cleanup(); resolve(); };
+          const onError = (error: Error) => { cleanup(); reject(error); };
+          const cleanup = () => {
+            fileStream.off('drain', onDrain);
+            fileStream.off('error', onError);
+          };
+          fileStream.once('drain', onDrain);
+          fileStream.once('error', onError);
+        });
+      }
+    }
+
+    await new Promise<void>((resolve, reject) => {
+      const onClose = () => { cleanup(); resolve(); };
+      const onError = (error: Error) => { cleanup(); reject(error); };
+      const cleanup = () => {
+        fileStream.off('close', onClose);
+        fileStream.off('error', onError);
+      };
+      fileStream.once('close', onClose);
+      fileStream.once('error', onError);
+      fileStream.end();
+    });
+
+    onProgress?.(100);
+    onDetails?.({ downloadSize: contentLength, downloadedSize: progress });
+    return res.status;
+  } catch (error) {
+    fileStream.destroy();
+    await new Promise<void>((resolve) => {
+      if (fileStream.closed) {
+        resolve();
+        return;
+      }
+      fileStream.once('close', () => resolve());
+    });
+    try {
+      await fs.promises.unlink(filePath);
+    } catch {
+      // Ignore cleanup failures
+    }
+    throw error;
+  } finally {
+    fileStream.off('error', onFileError);
   }
 }
 

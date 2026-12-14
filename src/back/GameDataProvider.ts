@@ -1,4 +1,4 @@
-import { DownloadDetails } from '@shared/back/types';
+import { DownloadDetails, DownloadRateLimiter } from '@shared/back/types';
 import { downloadFile } from '@shared/Util';
 import { getGameDataFilename } from '@shared/utils/misc';
 import { GameData, GameDataProvider, GameDataSource } from 'flashpoint-launcher';
@@ -11,7 +11,7 @@ import { importGameDataSkipHash } from './download';
 export const GameDataProviderRaw: GameDataProvider = {
   id: 'ds-raw',
   name: 'Https Downloader',
-  downloadGame: async (source: GameDataSource, gameData: GameData, dataPacksFolderPath: string, abortSignal: AbortSignal, onProgress?: (percent: number) => void, onDetails?: (details: DownloadDetails) => void) => {
+  downloadGame: async (source: GameDataSource, gameData: GameData, dataPacksFolderPath: string, abortSignal: AbortSignal, onProgress?: (percent: number) => void, onDetails?: (details: DownloadDetails) => void, speedBucket?: DownloadRateLimiter) => {
     if (source.type !== 'raw') {
       return false;
     }
@@ -19,7 +19,7 @@ export const GameDataProviderRaw: GameDataProvider = {
     const filename = getGameDataFilename(gameData);
     const fullUrl = new URL(filename, source.arguments).href;
     const tempPath = path.join(dataPacksFolderPath, `${filename}.temp`);
-    await downloadFile(axios, fullUrl, tempPath, abortSignal, onProgress, onDetails);
+    await downloadFile(axios, fullUrl, tempPath, abortSignal, onProgress, onDetails, undefined, speedBucket);
     // Check hash of download
     const hash = crypto.createHash('sha256');
     hash.setEncoding('hex');

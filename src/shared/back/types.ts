@@ -794,6 +794,11 @@ export type RunCommandResponse = {
 
 export type DownloadDetails = {
   downloadSize: number;
+  downloadedSize?: number;
+}
+
+export type DownloadRateLimiter = {
+  acquire(bytes: number, signal?: AbortSignal): Promise<void>;
 }
 
 export enum CurationImageEnum {
