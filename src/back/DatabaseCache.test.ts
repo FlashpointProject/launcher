@@ -4,13 +4,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockDatabaseReady } = vi.hoisted(() => ({
+const { mockDatabaseReady, mockFpDatabase, mockGetTaggedSearch } = vi.hoisted(() => ({
   mockDatabaseReady: vi.fn(),
-}));
-
-vi.mock('.', () => ({
-  databaseReady: mockDatabaseReady,
-  fpDatabase: {
+  mockFpDatabase: {
     findAllGameDevelopers: vi.fn(),
     findAllGamePublishers: vi.fn(),
     findAllGameSeries: vi.fn(),
@@ -19,10 +15,16 @@ vi.mock('.', () => ({
     findAllGameApplicationPaths: vi.fn(),
     findAllGamePlayModes: vi.fn(),
   },
+  mockGetTaggedSearch: vi.fn(),
+}));
+
+vi.mock('.', () => ({
+  databaseReady: mockDatabaseReady,
+  fpDatabase: mockFpDatabase,
 }));
 
 vi.mock('./util/search', () => ({
-  getTaggedSearch: vi.fn(),
+  getTaggedSearch: mockGetTaggedSearch,
 }));
 
 
@@ -59,6 +61,18 @@ describe('DatabaseCache', () => {
     };
     mockDatabaseReady.mockReset();
     mockDatabaseReady.mockResolvedValue(db);
+    mockGetTaggedSearch.mockReset();
+    mockGetTaggedSearch.mockReturnValue({});
+    for (const fn of Object.values(mockFpDatabase)) {
+      fn.mockReset();
+    }
+    mockFpDatabase.findAllGameDevelopers.mockResolvedValue(['Dev A']);
+    mockFpDatabase.findAllGamePublishers.mockResolvedValue(['Pub A']);
+    mockFpDatabase.findAllGameSeries.mockResolvedValue(['Series A']);
+    mockFpDatabase.findAllGameLibraries.mockResolvedValue(['Lib A']);
+    mockFpDatabase.findAllGameStatuses.mockResolvedValue(['Status A']);
+    mockFpDatabase.findAllGameApplicationPaths.mockResolvedValue(['/path/a']);
+    mockFpDatabase.findAllGamePlayModes.mockResolvedValue(['Play A']);
     state = { config: { flashpointPath: fpPath } };
     vi.stubGlobal('log', {
       trace: vi.fn(),
@@ -156,5 +170,126 @@ describe('DatabaseCache', () => {
 
     expect(tags.map(t => t.name)).toEqual(['Action', 'Puzzle']);
     expect(db.findAllTags).toHaveBeenCalled();
+  });
+
+  const taggedCaches = [
+    { key: 'developers', exportName: 'getAllDevelopers', dbFn: 'findAllGameDevelopers', data: ['Dev A'] },
+    { key: 'publishers', exportName: 'getAllPublishers', dbFn: 'findAllGamePublishers', data: ['Pub A'] },
+    { key: 'series', exportName: 'getAllSeries', dbFn: 'findAllGameSeries', data: ['Series A'] },
+  ] as const;
+
+  const taglessCaches = [
+    { key: 'libraries', exportName: 'getAllLibraries', dbFn: 'findAllGameLibraries', data: ['Lib A'] },
+    { key: 'statuses', exportName: 'getAllStatuses', dbFn: 'findAllGameStatuses', data: ['Status A'] },
+    { key: 'applicationPaths', exportName: 'getAllApplicationPaths', dbFn: 'findAllGameApplicationPaths', data: ['/path/a'] },
+    { key: 'playModes', exportName: 'getAllPlayModes', dbFn: 'findAllGamePlayModes', data: ['Play A'] },
+  ] as const;
+
+  it.each(taggedCaches)('hits the cache on the second call for $key after populating it', async (cache) => {
+    const mod = await import('./DatabaseCache') as any;
+
+    const first = await mod[cache.exportName](state, filters(['action-alias']));
+    const second = await mod[cache.exportName](state, filters(['action-alias']));
+
+    expect(first).toEqual(cache.data);
+    expect(second).toEqual(cache.data);
+    expect(mockFpDatabase[cache.dbFn]).toHaveBeenCalledTimes(1);
+    const cacheFile = path.join(fpPath, 'Cache', `${cache.key}.json`);
+    expect(JSON.parse(fs.readFileSync(cacheFile, 'utf8'))).toEqual({
+      gameCount: 10,
+      filterKey: 'action-alias',
+      data: cache.data,
+    });
+  });
+
+  it.each(taglessCaches)('hits the cache on the second call for $key after populating it', async (cache) => {
+    const mod = await import('./DatabaseCache') as any;
+
+    const first = await mod[cache.exportName](state);
+    const second = await mod[cache.exportName](state);
+
+    expect(first).toEqual(cache.data);
+    expect(second).toEqual(cache.data);
+    expect(mockFpDatabase[cache.dbFn]).toHaveBeenCalledTimes(1);
+    const cacheFile = path.join(fpPath, 'Cache', `${cache.key}.json`);
+    expect(JSON.parse(fs.readFileSync(cacheFile, 'utf8'))).toEqual({
+      gameCount: 10,
+      filterKey: '',
+      data: cache.data,
+    });
+  });
+
+  it('refreshes a string cache when the tag filter changes', async () => {
+    const { getAllDevelopers } = await import('./DatabaseCache');
+
+    await getAllDevelopers(state, filters(['action-alias']));
+    mockFpDatabase.findAllGameDevelopers.mockResolvedValue(['Dev B']);
+    const result = await getAllDevelopers(state, filters([]));
+
+    expect(result).toEqual(['Dev B']);
+    expect(mockFpDatabase.findAllGameDevelopers).toHaveBeenCalledTimes(2);
+  });
+
+  it('reuses a previously saved string cache after a module reload', async () => {
+    const first = await import('./DatabaseCache');
+    await first.getAllLibraries(state);
+
+    vi.resetModules();
+    const reloaded = await import('./DatabaseCache');
+    const result = await reloaded.getAllLibraries(state);
+
+    expect(result).toEqual(['Lib A']);
+    expect(mockFpDatabase.findAllGameLibraries).toHaveBeenCalledTimes(1);
+  });
+
+  it('invalidates string caches after marking a game save', async () => {
+    const { getAllLibraries, markGameSave } = await import('./DatabaseCache');
+
+    await getAllLibraries(state);
+    markGameSave(fpPath);
+    expect(fs.existsSync(path.join(fpPath, 'Cache', 'libraries.json'))).toBe(false);
+
+    mockFpDatabase.findAllGameLibraries.mockResolvedValue(['Lib B']);
+    expect(await getAllLibraries(state)).toEqual(['Lib B']);
+    // Second call after the refresh should hit the newly saved cache again
+    expect(await getAllLibraries(state)).toEqual(['Lib B']);
+    expect(mockFpDatabase.findAllGameLibraries).toHaveBeenCalledTimes(2);
+  });
+
+  it('deduplicates concurrent cache misses for a tagged cache', async () => {
+    let resolveSearch!: (value: string[]) => void;
+    mockFpDatabase.findAllGameDevelopers.mockImplementation(
+      () => new Promise<string[]>(res => { resolveSearch = res; })
+    );
+
+    const { getAllDevelopers } = await import('./DatabaseCache');
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const first = getAllDevelopers(state, filters(['action-alias']));
+    const second = getAllDevelopers(state, filters(['action-alias']));
+
+    await vi.waitFor(() => expect(mockFpDatabase.findAllGameDevelopers).toHaveBeenCalled());
+    resolveSearch(['Dev A']);
+
+    expect(await Promise.all([first, second])).toEqual([['Dev A'], ['Dev A']]);
+    expect(mockFpDatabase.findAllGameDevelopers).toHaveBeenCalledTimes(1);
+    expect(logSpy).toHaveBeenCalledTimes(1);
+    logSpy.mockRestore();
+  });
+
+  it('deduplicates concurrent cache misses for a tagless cache', async () => {
+    let resolveSearch!: (value: string[]) => void;
+    mockFpDatabase.findAllGameLibraries.mockImplementation(
+      () => new Promise<string[]>(res => { resolveSearch = res; })
+    );
+
+    const { getAllLibraries } = await import('./DatabaseCache');
+    const first = getAllLibraries(state);
+    const second = getAllLibraries(state);
+
+    await vi.waitFor(() => expect(mockFpDatabase.findAllGameLibraries).toHaveBeenCalled());
+    resolveSearch(['Lib A']);
+
+    expect(await Promise.all([first, second])).toEqual([['Lib A'], ['Lib A']]);
+    expect(mockFpDatabase.findAllGameLibraries).toHaveBeenCalledTimes(1);
   });
 });

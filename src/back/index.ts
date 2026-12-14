@@ -220,6 +220,11 @@ export const state: BackState = {
   archiveData: new MultiZipReader(),
 };
 
+let initStartTime = performance.now();
+function initTimestamp() {
+  return `[+${Math.round(performance.now() - initStartTime)}ms]`;
+}
+
 main();
 
 async function main() {
@@ -382,8 +387,9 @@ function registerExceptionCatchers() {
 }
 
 async function prepForInit(initConfig: BackInitArgs): Promise<void> {
+  initStartTime = performance.now();
   console.log(`--- Build Version: ${VERSION} ---`);
-  console.log('Back - Initializing...');
+  console.log(`Back - Initializing... ${initTimestamp()}`);
 
   state.isDev = initConfig.isDev;
   state.verbose = initConfig.verbose;
@@ -441,7 +447,7 @@ async function prepForInit(initConfig: BackInitArgs): Promise<void> {
   state.rawFlashpointPath = state.config.flashpointPath;
   state.config.flashpointPath = path.resolve(state.configFolder, state.config.flashpointPath);
 
-  console.log('Back - Loaded Config');
+  console.log(`Back - Loaded Config ${initTimestamp()}`);
 
   if (process.platform === 'darwin') {
     process.chdir(state.configFolder);
@@ -500,10 +506,10 @@ async function prepForInit(initConfig: BackInitArgs): Promise<void> {
 
   VERBOSE.enabled = state.preferences.enableVerboseLogging;
 
-  console.log('Back - Loaded Preferences');
+  console.log(`Back - Loaded Preferences ${initTimestamp()}`);
 
   // Load archive data
-  console.log('Back - Indexing Archive Data');
+  console.log(`Back - Indexing Archive Data ${initTimestamp()}`);
   const startTimeArchivedData = performance.now();
   const archiveDataPath = path.join(state.config.flashpointPath, 'Data', 'ArchiveData');
   state.archiveData = new MultiZipReader();
@@ -529,7 +535,7 @@ async function prepForInit(initConfig: BackInitArgs): Promise<void> {
   // Needs forced since a unix socket can be a string?
   state.fileServerPort = (state.fileServer.addresses()[0] as AddressInfo).port;
 
-  console.log('Back - Started File Server');
+  console.log(`Back - Started File Server ${initTimestamp()}`);
 
   // Hook into stdout for logging
   const realWrite = process.stdout.write.bind(process.stdout);
@@ -647,7 +653,7 @@ async function prepForInit(initConfig: BackInitArgs): Promise<void> {
     }
   });
 
-  console.log('Back - Initialized Languages');
+  console.log(`Back - Initialized Languages ${initTimestamp()}`);
 
   // Create downloader instance
   state.downloader = new Downloader(
@@ -679,7 +685,7 @@ async function prepForInit(initConfig: BackInitArgs): Promise<void> {
       log.error('Launcher', `Failed to load Playlist ${file.name}, ERROR:\n${err}`);
     }
   }
-  console.log('Back - Parsed Playlists');
+  console.log(`Back - Parsed Playlists ${initTimestamp()}`);
 
   // Register sources
 
@@ -697,7 +703,7 @@ async function prepForInit(initConfig: BackInitArgs): Promise<void> {
   );
   await state.extensionsService.installedExtensionsReady.wait();
 
-  console.log('Back - Parsed Extensions');
+  console.log(`Back - Parsed Extensions ${initTimestamp()}`);
 
   // Init themes
   const dataThemeFolder = path.join(state.config.flashpointPath, state.preferences.themeFolderPath);
@@ -743,12 +749,12 @@ async function prepForInit(initConfig: BackInitArgs): Promise<void> {
     }
   }
 
-  console.log('Back - Initialized Themes');
+  console.log(`Back - Initialized Themes ${initTimestamp()}`);
 
   const sysEnvMiddleware = new SystemEnvMiddleware();
   state.registry.middlewares.set(sysEnvMiddleware.id, sysEnvMiddleware);
 
-  console.log('Back - Registered System Middleware');
+  console.log(`Back - Registered System Middleware ${initTimestamp()}`);
 
   // Find the first available port in the range
   // state.fileServerPort = await new Promise(resolve => {
@@ -798,12 +804,12 @@ async function prepForInit(initConfig: BackInitArgs): Promise<void> {
 
   // Exit if it failed to open the server
   if (state.socketServer.port < 0) {
-    console.log('Back - Failed to open Socket Server, Exiting...');
+    console.log(`Back - Failed to open Socket Server, Exiting... ${initTimestamp()}`);
     setImmediate(() => exit(state));
     return;
   }
 
-  console.log('Back - Opened Websocket');
+  console.log(`Back - Opened Websocket ${initTimestamp()}`);
 
   // Set up general Main message handler now
   process.on('message', onProcessMessage);
@@ -815,7 +821,7 @@ async function prepForInit(initConfig: BackInitArgs): Promise<void> {
   if (process.send) {
     process.send({ port: state.socketServer.port, config: state.config, prefs: state.preferences }, undefined, undefined,
       () => {
-        console.log('Back - Ready for Init');
+        console.log(`Back - Ready for Init ${initTimestamp()}`);
         state.apiEmitters.onDidInit.fire();
       });
   }
@@ -823,7 +829,7 @@ async function prepForInit(initConfig: BackInitArgs): Promise<void> {
 }
 
 async function onProcessMessage(message: any): Promise<void> {
-  console.warn('Back - Received Message from Main, not handled - ' + message);
+  console.warn(`Back - Received Message from Main, not handled - ${message} ${initTimestamp()}`);
 }
 
 async function whenReady(): Promise<void> {
@@ -844,7 +850,7 @@ async function initialize() {
 
   if (process.platform === 'darwin') {
     state.pathVar = await getMacPATH();
-    console.log('Back - Started Mac PATH-reading');
+    console.log(`Back - Started Mac PATH-reading ${initTimestamp()}`);
   }
 
   try {
@@ -857,7 +863,7 @@ async function initialize() {
     // Non-fatal, don't quit.
   }
 
-  console.log('Back - Loaded Extension Config');
+  console.log(`Back - Loaded Extension Config ${initTimestamp()}`);
 
   // Register middleware
 
@@ -934,7 +940,7 @@ async function initialize() {
   const fpmPath = 'fpm.exe';
   if (fs.existsSync(path.join(cwd, fpmPath))) {
     // FPM exists, make sure path is correct, then check for updates
-    state.componentStatuses = await new Promise<ComponentStatus[]>((resolve, reject) => {
+    new Promise<ComponentStatus[]>((resolve, reject) => {
       child_process.execFile(fpmPath, ['list', 'verbose'], { cwd }, (error, stdout, stderr) => {
         if (error) {
           reject(error);
@@ -977,23 +983,27 @@ async function initialize() {
       });
     })
     .then((statuses) => {
+      state.componentStatuses = statuses;
       const updatesReady = statuses.filter(s => s.state === ComponentState.NEEDS_UPDATE);
       if (updatesReady.length > 0) {
         log.info('Launcher', `Found ${updatesReady.length} component updates.\n${updatesReady.map(s => s.id).join('\n')}`);
       } else {
         log.info('Launcher', 'All components up to update');
       }
+      state.socketServer.broadcast(BackOut.UPDATE_COMPONENT_STATUSES, state.componentStatuses);
       return statuses;
     })
     .catch((error) => {
       log.error('Launcher', `Error checking for component updates: ${error}`);
       return [];
+    })
+    .finally(() => {
+      console.log(`Back - Checked Component Updates ${initTimestamp()}`);
     });
   } else {
     log.info('Launcher', 'Flashpoint Manager not found, skipping component update check');
+    console.log(`Back - Checked Component Updates ${initTimestamp()}`);
   }
-
-  console.log('Back - Checked Component Updates');
 
   const loadServices = async () => {
     // Init services
@@ -1047,7 +1057,7 @@ async function initialize() {
     state.init[BackInit.SERVICES] = true;
     state.initEmitter.emit(BackInit.SERVICES);
 
-    console.log('Back - Initialized Services');
+    console.log(`Back - Initialized Services ${initTimestamp()}`);
   };
 
   // Check if we need to delay service startup because of antivirus
@@ -1056,12 +1066,12 @@ async function initialize() {
     try {
       const output = child_process.execSync('powershell.exe -Command "Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntivirusProduct | Format-Wide -Property displayName"').toString().trim();
       if (output.toLowerCase().includes('avast antivirus') || output.toLowerCase().includes('avg antivirus')) {
-        console.log('Back - Delaying Services until Antivirus warning resolved');
+        console.log(`Back - Delaying Services until Antivirus warning resolved ${initTimestamp()}`);
         delayServices = true;
         // Add a listener so we can open the prompt when the user connects
         const disposable = state.apiEmitters.onDidConnect.event(async () => {
           // Frontend connected
-          console.log('Back - Opening Antivirus warning on connected client');
+          console.log(`Back - Opening Antivirus warning on connected client ${initTimestamp()}`);
           let stayOpen = true;
           while (stayOpen) {
             const msg = formatString(state.languageContainer.dialog.badAntiVirus, output.trim()) as string;
@@ -1083,7 +1093,7 @@ async function initialize() {
                 child_process.execSync(`start ${DISCORD_LINK}`);
                 break;
               case 2:
-                console.log('Back - Antivirus warning has been resolved, continuing with services loading...');
+                console.log(`Back - Antivirus warning has been resolved, continuing with services loading... ${initTimestamp()}`);
                 stayOpen = false;
                 state.preferences.singleUsePrompt.badAntiVirus = true;
                 PreferencesFile.saveFile(path.join(state.config.flashpointPath, PREFERENCES_FILENAME), state.preferences, state);
@@ -1126,12 +1136,12 @@ async function initialize() {
     state.initEmitter.emit(BackInit.EXEC_MAPPINGS);
   });
 
-  console.log('Back - Loaded Exec Mappings');
+  console.log(`Back - Loaded Exec Mappings ${initTimestamp()}`);
 
   state.init[BackInit.DATABASE] = true;
   state.initEmitter.emit(BackInit.DATABASE);
 
-  console.log('Back - Initialized Database');
+  console.log(`Back - Initialized Database ${initTimestamp()}`);
 
   // Read curation template filenames
   const templatesPath = path.join(state.config.flashpointPath, CURATIONS_FOLDER_TEMPLATES);
@@ -1150,7 +1160,7 @@ async function initialize() {
     }
   })
   .then(() => {
-    console.log('Back - Initialized Curations');
+    console.log(`Back - Initialized Curations ${initTimestamp()}`);
     state.curationsReady = true;
     state.apiEmitters.curations.onCurationsReady.fire();
     state.socketServer.broadcast(BackOut.CURATE_LOADED);
@@ -1267,7 +1277,7 @@ async function initialize() {
             }
           }
         }
-        console.log('Back - Initialized Logo Sets');
+        console.log(`Back - Initialized Logo Sets ${initTimestamp()}`);
       });
 
       await ExtConfigFile.saveFile(path.join(state.config.flashpointPath, EXT_CONFIG_FILENAME), state.extConfig);

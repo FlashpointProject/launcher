@@ -120,6 +120,7 @@ function UpdateComponent() {
         preUpdateInfo={preUpdateInfo}
         strings={allStrings}
         busy={updating}
+        showButton={gameMetadataSources.length !== 1}
         onApplyUpdate={() => onApplyUpdateRow(setUpdating, updating, source)}
         onCheckForUpdate={() => onCheckUpdateRow(setUpdating, updating, source)}/>
     );
@@ -172,11 +173,12 @@ type UpdateRowProps = {
   source: GameMetadataSource;
   preUpdateInfo?: MetaUpdateInfo;
   busy: boolean;
+  showButton: boolean;
   onApplyUpdate: () => void;
   onCheckForUpdate: () => Promise<number>;
 }
 
-function UpdateRow({ preUpdateInfo, strings, source, busy, onApplyUpdate, onCheckForUpdate }: UpdateRowProps) {
+function UpdateRow({ preUpdateInfo, strings, source, busy, showButton, onApplyUpdate, onCheckForUpdate }: UpdateRowProps) {
   return (
     <div key={source.id}>
       <div className='update-metadata-name'>
@@ -190,25 +192,27 @@ function UpdateRow({ preUpdateInfo, strings, source, busy, onApplyUpdate, onChec
       <div className='update-metadata-last'>
         {`${strings.home.lastUpdated}: ${(new Date(source.games.actualUpdateTime)).toLocaleString()}`}
       </div>
-      <SimpleButton
-        disabled={busy || (preUpdateInfo === undefined)}
-        onClick={() => {
-          if (preUpdateInfo !== undefined) {
-            if (preUpdateInfo.total === 0) {
-              onCheckForUpdate()
-              .then((total) => {
-                if (total === 0) {
-                  toast(strings.home.upToDate);
-                }
-              });
-            } else {
-              onApplyUpdate();
+      { showButton && (
+        <SimpleButton
+          disabled={busy || (preUpdateInfo === undefined)}
+          onClick={() => {
+            if (preUpdateInfo !== undefined) {
+              if (preUpdateInfo.total === 0) {
+                onCheckForUpdate()
+                .then((total) => {
+                  if (total === 0) {
+                    toast(strings.home.upToDate);
+                  }
+                });
+              } else {
+                onApplyUpdate();
+              }
             }
-          }
-        }}
-        value={preUpdateInfo === undefined ? strings.home.checkingUpdate :
-          preUpdateInfo.total > 0 ? strings.home.update : strings.home.checkForUpdates
-        }/>
+          }}
+          value={preUpdateInfo === undefined ? strings.home.checkingUpdate :
+            preUpdateInfo.total > 0 ? strings.home.update : strings.home.checkForUpdates
+          }/>
+      )}
     </div>
   );
 }

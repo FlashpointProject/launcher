@@ -135,13 +135,15 @@ export function markGameSave(fpPath: string) {
   }
 }
 
-async function saveStringCache(cachePath: string, gameCount: number, filterKey: string, data: string[]) {
-  await fs.ensureDir(path.dirname(cachePath));
-  await fs.promises.writeFile(cachePath, JSON.stringify({
+async function saveStringCache(cachePath: string, gameCount: number, filterKey: string, data: string[]): Promise<GameStringCache> {
+  const newCache: GameStringCache = {
     gameCount,
     filterKey,
     data
-  }));
+  };
+  await fs.ensureDir(path.dirname(cachePath));
+  await fs.promises.writeFile(cachePath, JSON.stringify(newCache));
+  return newCache;
 }
 
 function getStringCachedDataFactory(
@@ -149,32 +151,49 @@ function getStringCachedDataFactory(
   doSearch: (search: GameSearch) => Promise<string[]>
 ): (state: BackState, tagFilters: TagFilterGroup[]) => Promise<string[]> {
   let cache: GameStringCache | null = null;
+  let cacheLoad: Promise<void> | null = null;
   let gameSaveCountLocal = gameSaveCount;
+  const inFlight = new Map<string, Promise<string[]>>();
   cacheKeyList.push(key);
 
   return async (state, tagFilters) => {
-    console.log('Loading cache for ' + key);
     const flatTagFilter = tagFilters.reduce<string[]>((prev, cur) => prev.concat(cur.tags.map(t => t.toLowerCase())), []);
     const flatKey = getFilterKey(flatTagFilter);
     const cachePath = path.join(state.config.flashpointPath, 'Cache', `${key}.json`);
 
-    if (cache === null) {
-      cache = await loadStringCache(key, cachePath);
+    const pending = inFlight.get(flatKey);
+    if (pending) {
+      return pending;
     }
 
-    return databaseReady()
-    .then(async (db) => {
+    const request = (async () => {
+      if (cache === null) {
+        if (!cacheLoad) {
+          cacheLoad = loadStringCache(key, cachePath).then(c => { cache = c; });
+        }
+        await cacheLoad;
+      }
+
+      const db = await databaseReady();
       const gameCount = await db.countGames();
       if (gameSaveCountLocal === gameSaveCount && cache!.gameCount === gameCount && cache!.filterKey === flatKey) {
         // No new games saved, same game count and filter key, pretty accurate cache
         return cache!.data;
       }
       gameSaveCountLocal = gameSaveCount;
+      console.log(`Cache miss for ${key}${flatKey ? ` (${flatKey})` : ''}, rebuilding...`);
       const search = getTaggedSearch(tagFilters);
       const data = await doSearch(search);
-      await saveStringCache(cachePath, gameCount, flatKey, data);
+      cache = await saveStringCache(cachePath, gameCount, flatKey, data);
       return data;
-    });
+    })();
+
+    inFlight.set(flatKey, request);
+    try {
+      return await request;
+    } finally {
+      inFlight.delete(flatKey);
+    }
   };
 }
 
@@ -183,30 +202,45 @@ function getStringCachedDataTaglessFactory(
   doSearch: () => Promise<string[]>
 ): (state: BackState) => Promise<string[]> {
   let cache: GameStringCache | null = null;
+  let cacheLoad: Promise<void> | null = null;
   let gameSaveCountLocal = gameSaveCount;
+  let inFlight: Promise<string[]> | null = null;
   cacheKeyList.push(key);
 
   return async (state) => {
-    console.log('Loading cache for ' + key);
     const cachePath = path.join(state.config.flashpointPath, 'Cache', `${key}.json`);
 
-    if (cache === null) {
-      cache = await loadStringCache(key, cachePath);
+    if (inFlight) {
+      return inFlight;
     }
 
+    const request = (async () => {
+      if (cache === null) {
+        if (!cacheLoad) {
+          cacheLoad = loadStringCache(key, cachePath).then(c => { cache = c; });
+        }
+        await cacheLoad;
+      }
 
-    return databaseReady()
-    .then(async (db) => {
+      const db = await databaseReady();
       const gameCount = await db.countGames();
       if (gameSaveCountLocal === gameSaveCount && cache!.gameCount === gameCount) {
         // No new games saved and same game count, pretty accurate cache
         return cache!.data;
       }
       gameSaveCountLocal = gameSaveCount;
+      console.log(`Cache miss for ${key}, rebuilding...`);
       const data = await doSearch();
-      await saveStringCache(cachePath, gameCount, '', data);
+      cache = await saveStringCache(cachePath, gameCount, '', data);
       return data;
-    });
+    })();
+
+    inFlight = request;
+    try {
+      return await request;
+    } finally {
+      inFlight = null;
+    }
   };
 }
 
