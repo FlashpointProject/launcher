@@ -14,6 +14,10 @@ const fastify = Fastify({
   }
 });
 
+fastify.addHook('onRequest', async (request, reply) => {
+  reply.header('Access-Control-Allow-Origin', '*');
+});
+
 export function registerFileServerPlugin(plugin: FastifyPluginCallback) {
   fastify.register(plugin);
 }
@@ -332,6 +336,13 @@ export async function startFileServer(): Promise<FastifyInstance> {
     fastify.register(fileServerPluginCurate);
     // TODO: Ruffle
 
+    fastify.options('/*', async (request, reply) => {
+      reply.header('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+      reply.header('Access-Control-Allow-Headers', request.headers['access-control-request-headers'] || 'Content-Type, X-Launcher-Version');
+      reply.header('Access-Control-Max-Age', '86400');
+      reply.status(204).send();
+    });
+
     fastify.addContentTypeParser('*', (req, payload, done) => {
       const chunks: Buffer[] = [];
       payload.on('data', chunk => {
@@ -352,10 +363,6 @@ async function serveFileFastify(filePath: string, rootPath: string, reply: Fasti
     return;
   }
   await fs.promises.access(filePath, fs.constants.F_OK);
-  if (/\.(ttf|otf|woff2?|eot)$/i.test(filePath)) {
-    // Fonts are fetched with CORS by browsers, unlike images and stylesheets
-    reply.header('Access-Control-Allow-Origin', '*');
-  }
   reply.type(mime.getType(path.extname(filePath)) || '');
   const stream = fs.createReadStream(filePath);
   return reply.send(stream);

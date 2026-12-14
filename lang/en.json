@@ -126,7 +126,8 @@
     "saveAndRestart": "Save and Restart",
     "saveAndClose": "Save and Close",
     "tagFilterGroupEditor": "Tag Filter Group Editor",
-    "enabled": "Enabled"
+    "enabled": "Enabled",
+    "cannotEditInBrowserMode": "Cannot be edited in browser mode"
   },
   "home": {
     "gotdHeader": "Game of the Day",

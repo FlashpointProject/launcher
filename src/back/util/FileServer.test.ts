@@ -224,6 +224,41 @@ describe('file server', () => {
     });
   });
 
+  describe('cors', () => {
+    it('answers preflight requests for file uploads', async () => {
+      const res = await app.inject({
+        method: 'OPTIONS',
+        url: '/curations/c1/logo.png',
+        headers: {
+          origin: 'http://localhost:9000',
+          'access-control-request-method': 'POST',
+          'access-control-request-headers': 'content-type, x-launcher-version',
+        },
+      });
+
+      expect(res.statusCode).toBe(204);
+      expect(res.headers['access-control-allow-origin']).toBe('*');
+      expect(res.headers['access-control-allow-methods']).toContain('POST');
+      expect(res.headers['access-control-allow-headers']).toBe('content-type, x-launcher-version');
+    });
+
+    it('includes CORS headers on file uploads', async () => {
+      mockOnUpdateCurationFile.mockResolvedValue(undefined);
+      const res = await app.inject({
+        method: 'POST',
+        url: '/curations/c1/logo.png',
+        headers: {
+          origin: 'http://localhost:9000',
+          'content-type': 'application/octet-stream',
+        },
+        payload: Buffer.from('uploaded-logo'),
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['access-control-allow-origin']).toBe('*');
+    });
+  });
+
   describe('credits', () => {
     it('serves credits.json', async () => {
       const res = await app.inject({ method: 'GET', url: '/credits.json' });

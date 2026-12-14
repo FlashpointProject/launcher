@@ -2749,6 +2749,11 @@ body {
 .setting__row__content--tag-filter-eye--hidden {
   opacity: 40%;
 }
+.setting__row__content__disabled-text {
+  flex-grow: 1;
+  text-align: right;
+  font-style: italic;
+}
 .setting__row__button {
   font-size: 1em !important;
 }

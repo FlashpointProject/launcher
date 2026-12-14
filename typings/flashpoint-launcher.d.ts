@@ -2077,7 +2077,8 @@ declare module 'flashpoint-launcher' {
       'saveAndClose',
       'browse',
       'tagFilterGroupEditor',
-      'enabled'
+      'enabled',
+      'cannotEditInBrowserMode',
     ] as const,
     home: [
       'gotdHeader',

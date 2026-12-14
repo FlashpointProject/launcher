@@ -873,11 +873,15 @@ export function ConfigPage() {
               title={strings.flashpointPath}
               description={strings.flashpointPathDesc}
               contentClassName='setting__row__content--filepath-path'>
-              <ConfigFlashpointPathInput
-                input={flashpointPath}
-                buttonText={strings.browse}
-                onInputChange={setFlashpointPath}
-                isValid={isFlashpointPathValid} />
+              { window.electronAPI !== undefined ? (
+                <ConfigFlashpointPathInput
+                  input={flashpointPath}
+                  buttonText={strings.browse}
+                  onInputChange={setFlashpointPath}
+                  isValid={isFlashpointPathValid} />
+              ) : (
+                <div className='setting__row__content__disabled-text'>{strings.cannotEditInBrowserMode}</div>
+              )}
             </ConfigBox>
             {/* Browser Mode */}
             <ConfigBoxCheckbox

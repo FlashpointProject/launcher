@@ -130,6 +130,7 @@ export const langTemplate = {
     'browse',
     'tagFilterGroupEditor',
     'enabled',
+    'cannotEditInBrowserMode',
   ] as const,
   home: [
     'gotdHeader',
