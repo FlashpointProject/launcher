@@ -287,7 +287,7 @@ export class GameGrid<T extends Content> extends React.Component<GameGridProps<T
 
       // Update the image in the browsers cache
       if (folder === LOGOS) {
-        fetch(getGameImageURL(id))
+        fetch(getGameImageURL(id, this.props.logoVersion))
         .then(() => {
           // Refresh the image for the game(s) that uses it
           const elements = document.getElementsByClassName('game-grid-item');

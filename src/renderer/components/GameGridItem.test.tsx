@@ -30,18 +30,18 @@ describe('GameGridItem', () => {
 
     const imageDiv = container.querySelector('.game-grid-item__thumb__image');
     expect(imageDiv).not.toBeUndefined();
-    expect(imageDiv).toHaveStyle(`background-image: url(${getGameImageURL(testGame.logoPath)})`);
+    expect(imageDiv).toHaveStyle(`background-image: url(${getGameImageURL(testGame.logoPath, 1)})`);
 
     // Change to screenshot after hovering for at least 50ms
     await user.hover(imageDiv as any);
-    expect(imageDiv).toHaveStyle(`background-image: url(${getGameImageURL(testGame.logoPath)})`);
+    expect(imageDiv).toHaveStyle(`background-image: url(${getGameImageURL(testGame.logoPath, 1)})`);
     await waitFor(() => {
-      expect(imageDiv).toHaveStyle(`background-image: url(${getGameImageURL(testGame.screenshotPath)})`);
+      expect(imageDiv).toHaveStyle(`background-image: url(${getGameImageURL(testGame.screenshotPath, 1)})`);
     }, { timeout: 100 });
 
     // Change back to logo with unhovering
     await user.unhover(imageDiv as any);
-    expect(imageDiv).toHaveStyle(`background-image: url(${getGameImageURL(testGame.logoPath)})`);
+    expect(imageDiv).toHaveStyle(`background-image: url(${getGameImageURL(testGame.logoPath, 1)})`);
   });
 
   it('hide extreme screenshot on hover', async () => {
@@ -67,13 +67,13 @@ describe('GameGridItem', () => {
 
     const imageDiv = container.querySelector('.game-grid-item__thumb__image');
     expect(imageDiv).not.toBeUndefined();
-    expect(imageDiv).toHaveStyle(`background-image: url(${getGameImageURL(testGame.logoPath)})`);
+    expect(imageDiv).toHaveStyle(`background-image: url(${getGameImageURL(testGame.logoPath, 1)})`);
 
     // Make sure the screenshot does not show after the 50ms hover time
     await user.hover(imageDiv as any);
-    expect(imageDiv).toHaveStyle(`background-image: url(${getGameImageURL(testGame.logoPath)})`);
+    expect(imageDiv).toHaveStyle(`background-image: url(${getGameImageURL(testGame.logoPath, 1)})`);
     await waitFor(() => {
-      expect(imageDiv).toHaveStyle(`background-image: url(${getGameImageURL(testGame.logoPath)})`);
+      expect(imageDiv).toHaveStyle(`background-image: url(${getGameImageURL(testGame.logoPath, 1)})`);
     }, { timeout: 100 });
   });
 });

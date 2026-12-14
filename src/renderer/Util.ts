@@ -87,8 +87,9 @@ export function checkIfAncestor(start: Element | null, target: Element | null): 
   return false;
 }
 
-export function getGameImageURL(logoPath: string): string {
-  return `${getFileServerURL()}/images/${logoPath}`;
+export function getGameImageURL(logoPath: string, version?: number): string {
+  const url = `${getFileServerURL()}/images/${logoPath}`;
+  return version !== undefined ? `${url}?v=${version}` : url;
 }
 
 export function getPlatformIconURL(platform: string, version: number): string {

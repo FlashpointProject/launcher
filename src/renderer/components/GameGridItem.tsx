@@ -42,6 +42,7 @@ export function GameGridItem<T extends Content>(props: GameGridItemProps<T>) {
         setShowScreenshot(true);
       }, screenshotPreviewDelay); // Delay in milliseconds
     } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowScreenshot(false);
     }
     return () => clearTimeout(timeoutId); // Cleanup timeout on component unmount or if hover state changes
@@ -71,8 +72,8 @@ export function GameGridItem<T extends Content>(props: GameGridItemProps<T>) {
   attributes[GameGridItem.logoPathAttribute] = props.game?.logoPath;
   attributes[GameGridItem.screenshotPathAttribute] = props.game?.screenshotPath;
 
-  const thumbnail = game ? getGameImageURL(game.logoPath) : undefined;
-  const screenshot = game ? getGameImageURL(game.screenshotPath) : undefined;
+  const thumbnail = game ? getGameImageURL(game.logoPath, props.logoVersion) : undefined;
+  const screenshot = game ? getGameImageURL(game.screenshotPath, props.logoVersion) : undefined;
 
   // Memoize render
   return (

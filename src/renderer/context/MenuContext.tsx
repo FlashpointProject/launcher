@@ -160,7 +160,7 @@ export function MenuProvider({ children }: MenuContextProps) {
           if (fileExists) {
             window.electronAPI?.showItemInFolder(fullLogoPath);
           } else {
-            fetch(getGameImageURL(logoPath))
+            fetch(getGameImageURL(logoPath, store.getState().main.logoVersion))
             .then(() => {
               window.electronAPI?.showItemInFolder(fullLogoPath);
             });
@@ -178,7 +178,7 @@ export function MenuProvider({ children }: MenuContextProps) {
           if (fileExists) {
             window.electronAPI?.showItemInFolder(fullScreenshotPath);
           } else {
-            fetch(getGameImageURL(logoPath))
+            fetch(getGameImageURL(logoPath, store.getState().main.logoVersion))
             .then(() => {
               window.electronAPI?.showItemInFolder(fullScreenshotPath);
             });

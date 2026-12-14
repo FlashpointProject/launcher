@@ -125,6 +125,13 @@ import {
 } from './util/misc';
 import { uuid } from './util/uuid';
 
+function hasMissingGameImages(state: BackState, game: Game): boolean {
+  const imageFolder = path.join(state.config.flashpointPath, state.preferences.imageFolderPath);
+  const logoMissing = !!game.logoPath && !fs.existsSync(path.join(imageFolder, game.logoPath));
+  const screenshotMissing = !!game.screenshotPath && !fs.existsSync(path.join(imageFolder, game.screenshotPath));
+  return logoMissing || screenshotMissing;
+}
+
 /**
  * Register all request callbacks to the socket server.
  *
@@ -890,13 +897,35 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
 
       // Find a size estimate before initiating download
       let totalSize = 0;
+      let hasMissingImages = false;
+      const gamesWithMissingContent = new Set<string>();
       try {
         for (const pg of playlist.games) {
           const gameData = await fpDatabase.findGameData(pg.gameId);
+          let hasMissingData = false;
           for (const gd of gameData) {
             if (!gd.presentOnDisk) {
               totalSize += gd.size;
+              hasMissingData = true;
             }
+          }
+
+          let gameHasMissingImages = false;
+          try {
+            const game = await fpDatabase.findGame(pg.gameId);
+            if (game) {
+              gameHasMissingImages = hasMissingGameImages(state, game);
+            }
+          } catch (e) {
+            console.error('bad game get');
+            console.error(e);
+          }
+
+          if (hasMissingData || gameHasMissingImages) {
+            gamesWithMissingContent.add(pg.gameId);
+          }
+          if (gameHasMissingImages) {
+            hasMissingImages = true;
           }
         }
       } finally {
@@ -921,7 +950,7 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
           log.debug('Downloads', 'User aborted playlist download at size prompt');
           return false;
         }
-      } else {
+      } else if (!hasMissingImages) {
         state.socketServer.showMessageBoxBack(state, event.client)({
           message: strings.dialog.allContentDownloadedForPlaylist,
           buttons: [state.languageContainer.misc.ok],
@@ -941,7 +970,7 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
       for (const { gameId } of playlist.games) {
         try {
           const game = await fpDatabase.findGame(gameId);
-          if (game && game.activeDataId !== undefined) {
+          if (game && (game.activeDataId !== undefined || gamesWithMissingContent.has(game.id))) {
             log.info('Downloads', 'Adding game ' + game.id);
             games.push(game);
           }
@@ -2113,6 +2142,7 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
     console.log('Found ' + games.length + ' games');
 
     let totalSize = 0;
+    let hasMissingImages = false;
     for (const game of games) {
       if (game.gameData) {
         for (const gd of game.gameData) {
@@ -2120,6 +2150,9 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
             totalSize += gd.size;
           }
         }
+      }
+      if (hasMissingGameImages(state, game)) {
+        hasMissingImages = true;
       }
     }
 
@@ -2142,7 +2175,7 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
         log.debug('Downloads', 'User aborted search results download at size prompt');
         return;
       }
-    } else {
+    } else if (!hasMissingImages) {
       state.socketServer.showMessageBoxBack(state, event.client)({
         message: strings.dialog.allContentDownloadedForSearchResults,
         buttons: [state.languageContainer.misc.ok],

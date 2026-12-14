@@ -299,6 +299,7 @@ export function RightBrowseSidebar(props: RightBrowseSidebarProps) {
   const gameSidebarBottom = useAppSelector(state => state.main.displaySettings.gameSidebar.bottom);
   const suggestions = useAppSelector(state => state.main.suggestions);
   const busyGames = useAppSelector(state => state.main.busyGames);
+  const logoVersion = useAppSelector(state => state.main.logoVersion);
   const dispatch = useAppDispatch();
   const { openMenu } = useContextMenu();
   const { confirmDialog, openConfirmDialog } = useConfirmDialog();
@@ -887,14 +888,14 @@ export function RightBrowseSidebar(props: RightBrowseSidebarProps) {
                         <div className='browse-right-sidebar__row__screenshot__placeholder__back'>
                           <GameImageSplit
                             text={strings.thumbnail}
-                            imgSrc={game.logoPath !== '' ? getGameImageURL(game.logoPath) : undefined}
+                            imgSrc={game.logoPath !== '' ? getGameImageURL(game.logoPath, logoVersion) : undefined}
                             showHeaders={true}
                             onSetImage={onSetThumbnail}
                             onRemoveClick={onRemoveThumbnailClick}
                             onDrop={onThumbnailDrop} />
                           <GameImageSplit
                             text={strings.screenshot}
-                            imgSrc={game.screenshotPath !== '' ? getGameImageURL(game.screenshotPath) : undefined}
+                            imgSrc={game.screenshotPath !== '' ? getGameImageURL(game.screenshotPath, logoVersion) : undefined}
                             showHeaders={true}
                             onSetImage={onSetScreenshot}
                             onRemoveClick={onRemoveScreenshotClick}
@@ -917,7 +918,7 @@ export function RightBrowseSidebar(props: RightBrowseSidebarProps) {
                         <img
                           className='browse-right-sidebar__row__screenshot-image'
                           alt='' // Hide the broken link image if source is not found
-                          src={game.screenshotPath !== '' ? getGameImageURL(game.screenshotPath) : undefined}
+                          src={game.screenshotPath !== '' ? getGameImageURL(game.screenshotPath, logoVersion) : undefined}
                           onClick={() => setShowPreview(true)} />
                       )
                     }
@@ -927,7 +928,7 @@ export function RightBrowseSidebar(props: RightBrowseSidebarProps) {
               {/* -- Screenshot Preview -- */}
               {showPreview ? (
                 <ImagePreview
-                  src={game.screenshotPath !== '' ? getGameImageURL(game.screenshotPath) : undefined}
+                  src={game.screenshotPath !== '' ? getGameImageURL(game.screenshotPath, logoVersion) : undefined}
                   onCancel={() => setShowPreview(false)} />
               ) : undefined}
             </>

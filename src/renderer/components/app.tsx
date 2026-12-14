@@ -12,7 +12,7 @@ import { setDownloaderState, updateDownloaderStatus, updateDownloaderWorker } fr
 import { performFpfssAction, setFpfssUser } from '@renderer/store/fpfss/slice';
 import { pushHistory } from '@renderer/store/history/slice';
 import { addLogEntries, setEntries } from '@renderer/store/logs/slice';
-import { addCustomRoute, addGameSidebarComponent, addLoaded, addNewExtension, cancelDialog, changeService, createDialog, openDynamicPage, removeCustomRoute, removeExtension, removeGameSidebarComponent, removeService, setExtConfigValue, setExtOrderablesFromCallback, setMainState, setUnrecoverableError, setUpdateInfo, updateDialog, updateDialogField, updateMetadataSource, updateSystemThemeCss, updateThemeCss } from '@renderer/store/main/slice';
+import { addCustomRoute, addGameSidebarComponent, addLoaded, addNewExtension, cancelDialog, changeService, createDialog, incrementLogoVersion, openDynamicPage, removeCustomRoute, removeExtension, removeGameSidebarComponent, removeService, setExtConfigValue, setExtOrderablesFromCallback, setMainState, setUnrecoverableError, setUpdateInfo, updateDialog, updateDialogField, updateMetadataSource, updateSystemThemeCss, updateThemeCss } from '@renderer/store/main/slice';
 import { setExtState, setPreferences, updatePreferences, updatePreferencesWithoutSend } from '@renderer/store/preferences/slice';
 import { addData, createViews, GENERAL_VIEW_ID, resetDropdownData, updateGame } from '@renderer/store/search/slice';
 import store, { AppDispatch, RootState } from '@renderer/store/store';
@@ -1004,7 +1004,11 @@ function registerWebsocketListeners(dispatch: AppDispatch) {
   });
 
   window.Shared.back.register(BackOut.UPDATE_DOWNLOADER_STATUS, async (event, status) => {
+    const wasRunning = store.getState().downloads.state === 'running';
     dispatch(updateDownloaderStatus(status));
+    if (wasRunning && status.status === 'stopped') {
+      dispatch(incrementLogoVersion());
+    }
   });
 
   window.Shared.back.register(BackOut.UPDATE_DOWNLOADER_STATE_WORKER, async (event, workerState) => {
