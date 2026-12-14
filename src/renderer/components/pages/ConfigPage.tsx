@@ -2,8 +2,9 @@ import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { createErrorDialog, createErrorDialogWithPrefix, createNewDialog } from '@renderer/dialog';
 import { useAppDispatch, useAppSelector } from '@renderer/hooks/useAppSelector';
+import { useConfirmDialog } from '@renderer/hooks/useConfirmDialog';
 import { useLocalization } from '@renderer/hooks/useLocalization';
-import { cancelDialog } from '@renderer/store/main/slice';
+import { cancelDialog, setMainState } from '@renderer/store/main/slice';
 import { newAppPathOverride, newBannedTag, newTagFilterGroup, removeAppPathOverride, removeBannedTag, removeTagFilterGroup, setLogoSet, setUseCustomViews, setUseStoredViews, toggleExcludedLibrary, toggleNativePlatform, updateAppPathOverride, updatePreferences, updateTagFilterGroup } from '@renderer/store/preferences/slice';
 import { GENERAL_VIEW_ID } from '@renderer/store/search/slice';
 import { BackIn } from '@shared/back/types';
@@ -48,6 +49,7 @@ export function ConfigPage() {
   const allStrings = useLocalization();
   const strings = allStrings.config;
   const preferences = useAppSelector(state => state.preferences);
+  const config = useAppSelector(state => state.main.config);
   const views = useAppSelector(state => Object.keys(state.search.views));
   const langList = useAppSelector(state => state.main.langList);
   const logoVersion = useAppSelector(state => state.main.logoVersion);
@@ -61,9 +63,11 @@ export function ConfigPage() {
   const extConfigs = useAppSelector(state => state.main.extConfigs);
   const tagCategories = useAppSelector(state => state.tagCategories);
   const dispatch = useAppDispatch();
+  const { confirmDialog, openConfirmDialog } = useConfirmDialog();
   const [editingTagFilterGroupIdx, setEditingTagFilterGroupIdx] = useState<number>();
   const [editingTagFilterGroup, setEditingTagFilterGroup] = useState<TagFilterGroup>();
   const [bannedTagsDialogOpen, setBannedTagsDialogOpen] = useState(false);
+  const [browserMode, setBrowserMode] = useState(config.browserMode);
   const [flashpointPath, setFlashpointPath] = useState(window.Shared.rawFlashpointPath);
   const [isFlashpointPathValid, setIsFlashpointPathValid] = useState<boolean>();
 
@@ -617,17 +621,47 @@ export function ConfigPage() {
     }
   };
 
+  const restartApplication = () => {
+    if (window.electronAPI !== undefined) {
+      window.electronAPI.relaunch();
+    } else {
+      window.Shared.back.send(BackIn.RELAUNCH);
+    }
+  };
+
   const onSaveAndRestartClick = () => {
     // Save new config to file, then restart the app
     window.Shared.back.request(BackIn.UPDATE_CONFIG, {
       flashpointPath,
     }).then(() => {
-      if (window.electronAPI !== undefined) {
-        window.electronAPI.relaunch();
-      } else {
-        window.location.reload();
-      }
+      restartApplication();
     });
+  };
+
+  const onToggleBrowserMode = async (enabled: boolean) => {
+    const result = await openConfirmDialog({
+      message: allStrings.dialog.restartToApplySetting,
+      buttons: [allStrings.misc.yes, allStrings.misc.no],
+      cancelId: 1
+    });
+    if (result !== 0) {
+      return;
+    }
+    try {
+      await window.Shared.back.request(BackIn.UPDATE_CONFIG, {
+        browserMode: enabled
+      });
+      setBrowserMode(enabled);
+      dispatch(setMainState({
+        config: {
+          ...config,
+          browserMode: enabled
+        }
+      }));
+      restartApplication();
+    } catch (err) {
+      createErrorDialogWithPrefix('Failed to update config')(err);
+    }
   };
 
 
@@ -845,6 +879,12 @@ export function ConfigPage() {
                 onInputChange={setFlashpointPath}
                 isValid={isFlashpointPathValid} />
             </ConfigBox>
+            {/* Browser Mode */}
+            <ConfigBoxCheckbox
+              title={strings.browserMode}
+              description={strings.browserModeDesc}
+              checked={browserMode}
+              onToggle={onToggleBrowserMode} />
             {/* Native Platforms */}
             <ConfigBoxMultiSelect
               title={strings.nativePlatforms}
@@ -1008,6 +1048,7 @@ export function ConfigPage() {
             closeEditor={() => setBannedTagsDialogOpen(false)} />
         </FloatingContainer>
       )}
+      { confirmDialog }
     </div>
   );
 }

@@ -5,6 +5,7 @@ export type InitArgs = {
   'browser-mode-url'?: string;
   'browser-mode-host'?: string;
   'browser-mode'?: boolean;
+  'app-mode'?: boolean;
   'browser-mode-port'?: string; // Keep as string from parseArgs
   'logger'?: boolean;
   'width'?: string; // Keep as string from parseArgs

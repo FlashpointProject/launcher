@@ -12,6 +12,7 @@ type IConfigDataDefaults = {
 /** Default config values used as a "base" for the different platform defaults. */
 const configDataDefaultBase: Readonly<AppConfigData> = Object.freeze({
   flashpointPath: '',
+  browserMode: false,
   startServer: true,
   backPortMin: 12001,
   backPortMax: 12100,
@@ -69,6 +70,7 @@ export function overwriteConfigData(
     onError: onError && (e => onError(`Error while parsing Config: ${e.toString()}`)),
   });
   parser.prop('flashpointPath',         v => source.flashpointPath         = parseVarStr(str(v)));
+  parser.prop('browserMode',            v => source.browserMode            = !!v);
   parser.prop('startServer',            v => source.startServer            = !!v);
   parser.prop('backPortMin',            v => source.backPortMin            = num(v));
   parser.prop('backPortMax',            v => source.backPortMax            = num(v));

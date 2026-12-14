@@ -1,8 +1,10 @@
 import { Paths } from '@shared/Paths';
 
+const browsePath = Paths.BROWSE.replace('/*', '');
+
 const pagePairs: Record<string, string> = {
   [Paths.HOME]: 'Flashpoint Launcher',
-  [Paths.BROWSE]: 'FPL - Browse',
+  [browsePath]: 'FPL - Browse',
   [Paths.TAGS]: 'FPL - Tags',
   [Paths.CATEGORIES]: 'FPL - Tag Categories',
   [Paths.LOGS]: 'FPL - Logs',
@@ -14,11 +16,13 @@ const pagePairs: Record<string, string> = {
   [Paths.DYNAMIC]: 'FPL - Extension Content'
 };
 
-export function setPageTitle(pathname: string) {
+export function setPageTitle(pathname: string, viewName?: string) {
   const segments = pathname.split('/');
   if (segments.length > 0) {
     const matcher = '/' + segments[1];
-    if (matcher in pagePairs) {
+    if (matcher === browsePath && viewName) {
+      document.title = `FPL - ${viewName}`;
+    } else if (matcher in pagePairs) {
       document.title = pagePairs[matcher];
     } else {
       document.title = pagePairs[Paths.HOME];

@@ -2037,6 +2037,10 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
     }
   });
 
+  state.socketServer.register(BackIn.RELAUNCH, async () => {
+    state.socketServer.broadcast(BackOut.RELAUNCH);
+  });
+
   state.socketServer.register(BackIn.DOWNLOAD_PLAYLIST, async (event, url) => {
     // Attempt download
     console.log(url);

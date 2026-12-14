@@ -141,6 +141,7 @@ export const mockBackHandlers: Record<BackIn, any> = {
   [BackIn.DOWNLOADER_ADD_MISSING_CONTENT]: undefined,
   [BackIn.TEST_RECONNECTIONS]: undefined,
   [BackIn.UPDATE_GAME_FROM_SOURCE]: undefined,
+  [BackIn.RELAUNCH]: undefined,
 };
 
 export const handlers = [

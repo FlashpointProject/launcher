@@ -62,6 +62,8 @@ export const langTemplate = {
     'flashpointHeader',
     'flashpointPath',
     'flashpointPathDesc',
+    'browserMode',
+    'browserModeDesc',
     'useWine',
     'useWineDesc',
     'libraries',
@@ -644,6 +646,7 @@ export const langTemplate = {
     'pickAnotherFolder', // @NOT_ASSIGNED
     'restartNow',
     'restartToApplyUpgrade',
+    'restartToApplySetting',
     'areYouSure',
     'areYouSureDelete',
     'areYouSurePlaylistRemove',

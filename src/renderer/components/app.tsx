@@ -22,6 +22,7 @@ import { idToGame } from '@renderer/util/async';
 import * as extUtils from '@renderer/util/ext';
 import { BackIn, BackInit, BackOut, FpfssActionPayload, FpfssUser } from '@shared/back/types';
 import { APP_TITLE } from '@shared/constants';
+import { getLibraryItemTitle } from '@shared/library/util';
 import { Paths } from '@shared/Paths';
 import { getFileServerURL, sizeToString } from '@shared/Util';
 import { isGame } from '@shared/utils/misc';
@@ -35,7 +36,7 @@ import * as React from 'react';
 import { Activity, useState } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
-import { axios, setExtensionEnabled } from '../Util';
+import { axios, getViewName, setExtensionEnabled } from '../Util';
 import { LangContext } from '../util/lang';
 import { ActivityRoutes, StateWrapper } from './ActivityRoutes';
 import { BrowsePageDisplayGrid, BrowsePageDisplayList } from './BrowsePageDisplay';
@@ -208,8 +209,12 @@ export function App() {
   const browsePageViewExists = useAppSelector(state => browsePageViewName ? browsePageViewName in state.search.views : false);
 
   React.useEffect(() => {
-    setPageTitle(location.pathname);
-  }, [location.pathname]);
+    const viewName = getViewName(location.pathname);
+    const browseViewName = location.pathname.startsWith(Paths.BROWSE) && viewName
+      ? getLibraryItemTitle(viewName, strings.libraries)
+      : undefined;
+    setPageTitle(location.pathname, browseViewName);
+  }, [location.pathname, strings.libraries]);
 
   if (!isInitDone) {
     setIsInitDone(true);

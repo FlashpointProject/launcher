@@ -233,6 +233,8 @@ export enum BackIn {
   // Tests
   TEST_RECONNECTIONS,
 
+  /** Relaunch the application (main process) */
+  RELAUNCH,
 }
 
 export enum BackOut {
@@ -332,7 +334,9 @@ export enum BackOut {
 
   FPFSS_ACTION,
 
-  UNRECOVERABLE_ERROR
+  UNRECOVERABLE_ERROR,
+
+  RELAUNCH
 }
 
 export const BackRes = {
@@ -508,6 +512,7 @@ export type BackInTemplate = SocketTemplate<BackIn, {
 
   // Tests
   [BackIn.TEST_RECONNECTIONS]: () => void;
+  [BackIn.RELAUNCH]: () => void;
 
 }>
 
@@ -612,6 +617,7 @@ export type BackOutTemplate = SocketTemplate<BackOut, {
   [BackOut.FPFSS_ACTION]: (source: GameMetadataSource, extId: string) => FpfssActionPayload;
 
   [BackOut.UNRECOVERABLE_ERROR]: (error: UnrecoverableError) => void;
+  [BackOut.RELAUNCH]: () => void;
 }>
 
 export type FpfssActionPayload = {

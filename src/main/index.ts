@@ -17,6 +17,7 @@ function getArgs(): Init {
       'browser-mode-host': { type: 'string' },
       'browser-mode-port': { type: 'string' },
       'browser-mode': { type: 'boolean' },
+      'app-mode': { type: 'boolean' },
       'connect-remote': { type: 'string' },
       'plugin': { type: 'string' },
       'logger': { type: 'boolean' },

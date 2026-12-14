@@ -1008,6 +1008,8 @@ declare module 'flashpoint-launcher' {
   type AppConfigData = {
     /** Path to the FlashPoint root folder (relative or absolute) */
     flashpointPath: string;
+    /** If the launcher should run its UI in the default web browser instead of an Electron window. */
+    browserMode: boolean;
     /**
        * If the Server should be started, and closed, together with this application.
        * The "server" is defined in "services.json".
@@ -2008,6 +2010,8 @@ declare module 'flashpoint-launcher' {
       'flashpointHeader',
       'flashpointPath',
       'flashpointPathDesc',
+      'browserMode',
+      'browserModeDesc',
       'useWine',
       'useWineDesc',
       'libraries',
@@ -2590,6 +2594,7 @@ declare module 'flashpoint-launcher' {
       'pickAnotherFolder', // @NOT_ASSIGNED
       'restartNow',
       'restartToApplyUpgrade',
+      'restartToApplySetting',
       'areYouSure',
       'areYouSureDelete',
       'areYouSurePlaylistRemove',

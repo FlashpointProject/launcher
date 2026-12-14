@@ -44,6 +44,8 @@ type MainState = {
   _sentLocaleCode: boolean;
   /** If the main is about to quit. */
   isQuitting: boolean;
+  /** If the main is relaunching. */
+  isRelaunching: boolean;
   /** Path of the folder containing the config and preferences files. */
   mainFolderPath: string;
   /** Stdout output */
@@ -69,14 +71,18 @@ export function main(init: Init): void {
     backProc: undefined,
     _sentLocaleCode: false,
     isQuitting: false,
+    isRelaunching: false,
     mainFolderPath: createErrorProxy('mainFolderPath'),
     output: '',
   };
 
+  // CLI flags override the browserMode setting in config.json
+  const cliBrowserMode = init.args['browser-mode'] ? true : init.args['app-mode'] ? false : undefined;
+  const backOnly = !!init.args['back-only'];
   const launchComponents: LaunchComponents = {
     backend: !init.args['host-remote'],
-    browserFrontend: !!init.args['browser-mode'] && !init.args['back-only'],
-    electronWindow: !init.args['browser-mode'] && !init.args['back-only'],
+    browserFrontend: !backOnly && cliBrowserMode === true,
+    electronWindow: !backOnly && cliBrowserMode !== true,
   };
 
   if (!launchComponents.backend && !launchComponents.browserFrontend && !launchComponents.electronWindow) {
@@ -194,10 +200,7 @@ export function main(init: Init): void {
       return setProtocolRegistrationState(register);
     });
     ipcMain.on(CustomIPC.RELOAD_FULL, async (event) => {
-      if (state.backProc) {
-        await killProcess(state.backProc);
-      }
-      app.relaunch();
+      await relaunchApp();
     });
     ipcMain.on(CustomIPC.RELOAD_WINDOW, async (event) => {
       // Tell back to ignore exit call for 1000ms
@@ -228,6 +231,9 @@ export function main(init: Init): void {
         state.socket.allowDeath();
         app.quit();
       });
+      state.socket.register(BackOut.RELAUNCH, async () => {
+        await relaunchApp();
+      });
 
       await new Promise<void>((resolve, reject) => {
         // Fork backend, init.rest will contain possible flashpoint:// message
@@ -255,6 +261,9 @@ export function main(init: Init): void {
 
         state.backProc = fork(path.join(__dirname, '../back/backend.js'), args, { detached: true, env, stdio: 'pipe' });
         state.backProc.on('exit', (code) => {
+          if (state.isRelaunching) {
+            return;
+          }
           if (!code || code === 0) {
             console.log('Back proc exited cleanly, killing self.');
             process.exit(process.pid);
@@ -331,6 +340,13 @@ export function main(init: Init): void {
       }), TIMEOUT_DELAY);
       state.socket.setSocket(ws);
       state.socket.killOnDisconnect = true;
+    }
+
+    // Resolve browser mode from config if not overridden by CLI
+    if (!backOnly && cliBrowserMode === undefined) {
+      const browserMode = state.config?.browserMode ?? false;
+      opts.browserFrontend = browserMode;
+      opts.electronWindow = !browserMode;
     }
 
     // Start appropriate frontend
@@ -446,7 +462,7 @@ export function main(init: Init): void {
   function onAppActivate(): void {
     // On OS X it's common to re-create a window in the app when the
     // dock icon is clicked and there are no other windows open.
-    if (!state.window) {
+    if (!state.window && launchComponents.electronWindow) {
       state.window = createMainWindow();
     }
   }
@@ -634,6 +650,18 @@ export function main(init: Init): void {
     }
 
     return res;
+  }
+
+  async function relaunchApp() {
+    if (state.isRelaunching) {
+      return;
+    }
+    state.isRelaunching = true;
+    app.relaunch();
+    if (state.backProc) {
+      await killProcess(state.backProc);
+    }
+    app.exit(0);
   }
 
   function noop() { /* Do nothing. */ }
