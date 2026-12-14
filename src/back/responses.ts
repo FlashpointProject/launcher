@@ -876,15 +876,32 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
 
   state.socketServer.register(BackIn.DOWNLOAD_PLAYLIST_CONTENTS, async (event, playlistId) => {
     const playlist = state.playlists.find(p => p.id === playlistId);
+    const strings = state.languageContainer;
     if (playlist) {
+      const openDialog = state.socketServer.showMessageBoxBack(state, event.client);
+      let calculatingDialogId = '';
+      if (playlist.games.length > 200) {
+        calculatingDialogId = openDialog({
+          largeMessage: true,
+          message: strings.dialog.calculatingDownloadSizeOfPlaylist,
+          buttons: []
+        });
+      }
+
       // Find a size estimate before initiating download
       let totalSize = 0;
-      for (const pg of playlist.games) {
-        const gameData = await fpDatabase.findGameData(pg.gameId);
-        for (const gd of gameData) {
-          if (!gd.presentOnDisk) {
-            totalSize += gd.size;
+      try {
+        for (const pg of playlist.games) {
+          const gameData = await fpDatabase.findGameData(pg.gameId);
+          for (const gd of gameData) {
+            if (!gd.presentOnDisk) {
+              totalSize += gd.size;
+            }
           }
+        }
+      } finally {
+        if (calculatingDialogId !== '') {
+          state.socketServer.broadcast(BackOut.CANCEL_DIALOG, calculatingDialogId);
         }
       }
 
@@ -892,8 +909,8 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
         // Estimated size larger than 0B, ask the user before downloading
         const humanReadableSize = sizeToString(totalSize);
 
-        const dialogId = await state.socketServer.showMessageBoxBack(state, event.client)({
-          message: `Downloading this playlist requires approximately ${humanReadableSize} of additional space. Continue?`,
+        const dialogId = state.socketServer.showMessageBoxBack(state, event.client)({
+          message: formatString(strings.dialog.downloadApproximationPlaylist, humanReadableSize) as string,
           buttons: [state.languageContainer.misc.yes, state.languageContainer.misc.no],
           cancelId: 1,
           largeMessage: true,
@@ -904,6 +921,13 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
           log.debug('Downloads', 'User aborted playlist download at size prompt');
           return false;
         }
+      } else {
+        state.socketServer.showMessageBoxBack(state, event.client)({
+          message: strings.dialog.allContentDownloadedForPlaylist,
+          buttons: [state.languageContainer.misc.ok],
+          largeMessage: true,
+        });
+        return false;
       }
 
       if (state.downloader.status === 'stopped')
@@ -2073,9 +2097,10 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
 
   state.socketServer.register(BackIn.DOWNLOAD_SEARCH_RESULTS, async (event, query) => {
     const openDialog = state.socketServer.showMessageBoxBack(state, event.client);
+    const strings = state.languageContainer;
     const dialogId = openDialog({
       largeMessage: true,
-      message: 'Calculating download size of search results...',
+      message: strings.dialog.calculatingDownloadSizeOfSearchResults,
       buttons: []
     });
 
@@ -2106,7 +2131,7 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
       const humanReadableSize = sizeToString(totalSize);
 
       const dialogId = state.socketServer.showMessageBoxBack(state, event.client)({
-        message: `Downloading these search results requires approximately ${humanReadableSize} of additional space. Continue?`,
+        message: formatString(strings.dialog.downloadApproximationSearchResults, humanReadableSize) as string,
         buttons: [state.languageContainer.misc.yes, state.languageContainer.misc.no],
         cancelId: 1,
         largeMessage: true,
@@ -2118,6 +2143,11 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
         return;
       }
     } else {
+      state.socketServer.showMessageBoxBack(state, event.client)({
+        message: strings.dialog.allContentDownloadedForSearchResults,
+        buttons: [state.languageContainer.misc.ok],
+        largeMessage: true,
+      });
       return;
     }
 

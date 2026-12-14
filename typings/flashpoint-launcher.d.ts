@@ -2651,6 +2651,12 @@ declare module 'flashpoint-launcher' {
       'extFpfssConsent',
       'gameDataUpdateReady',
       'gameDataUpdateReadyLcDifferent',
+      'calculatingDownloadSizeOfSearchResults',
+      'calculatingDownloadSizeOfPlaylist',
+      'allContentDownloadedForSearchResults',
+      'allContentDownloadedForPlaylist',
+      'downloadApproximationSearchResults',
+      'downloadApproximationPlaylist',
     ] as const,
     extensions: [
       'fpssConsentRevokeTitle',
