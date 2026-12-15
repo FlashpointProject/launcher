@@ -669,16 +669,26 @@ body {
 }
 .footer__left {
   flex-grow: 1;
+  flex-basis: 0;
+}
+.footer__middle {
+  align-self: center;
+  padding: 0 0.3rem;
+  font-size: 0.9rem;
+  cursor: default;
+  white-space: nowrap;
 }
 .footer__right {
   margin-right: 0.3rem;
-  flex-grow: 0;
+  flex-grow: 1;
+  flex-basis: 0;
 }
 .footer__right__inner {
   display: flex;
   float: right;
   width: 100%;
   flex-wrap: wrap;
+  justify-content: flex-end;
 }
 .footer__left__inner {
   display: flex;
@@ -3777,6 +3787,12 @@ body {
 .downloads-page__upper-right {
   display: flex;
   flex-direction: column;
+}
+
+.downloads-page__controls {
+  display: flex;
+  flex-direction: row;
+  gap: 0.5rem;
 }
 
 .downloads-page__upper-right > :not(:first-child) {

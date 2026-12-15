@@ -231,6 +231,10 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
     }
   });
 
+  state.socketServer.register(BackIn.DOWNLOADER_CLEAR, async () => {
+    await state.downloader.clear();
+  });
+
   state.socketServer.register(BackIn.DOWNLOADER_ADD_MISSING_CONTENT, async (event) => {
     const openDialog = state.socketServer.showMessageBoxBack(state, event.client);
     const dialogId = openDialog({

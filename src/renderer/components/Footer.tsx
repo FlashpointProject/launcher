@@ -7,6 +7,7 @@ import { GENERAL_VIEW_ID } from '@renderer/store/search/slice';
 import { BackIn, ComponentState } from '@shared/back/types';
 import { parseBrowsePageLayout, stringifyBrowsePageLayout } from '@shared/BrowsePageLayout';
 import { getLibraryItemTitle } from '@shared/library/util';
+import { sizeToString } from '@shared/Util';
 import { formatString } from '@shared/utils/StringFormatter';
 import { ScaleValues } from 'flashpoint-launcher';
 import * as React from 'react';
@@ -19,6 +20,7 @@ export function Footer() {
   const dispatch = useAppDispatch();
   const allGamesTotal = useAppSelector(state => state.main.gamesTotal);
   const componentStatuses = useAppSelector(state => state.main.componentStatuses);
+  const downloads = useAppSelector(state => state.downloads);
   const location = useLocation();
   const libraryPath = getViewName(location.pathname);
   const scaleKey = getScaleKey(location.pathname);
@@ -34,6 +36,7 @@ export function Footer() {
   const currentLabel = libraryPath && getLibraryItemTitle(libraryPath, strings.libraries);
   const fpmAvailable = componentStatuses.length > 0;
   const updatesReady = componentStatuses.filter(c => c.state === ComponentState.NEEDS_UPDATE).length;
+  const showDownloadStatus = downloads.total > 0;
 
   const onLayoutChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const value = parseBrowsePageLayout(event.target.value);
@@ -71,6 +74,17 @@ export function Footer() {
           </div>
         </div>
       </div>
+      {/* Download Status */}
+      {showDownloadStatus && (
+        <div className='footer__middle'>
+          {formatString(
+            strings.app.downloadStatus,
+            sizeToString(downloads.bytesPerSecond ?? 0),
+            downloads.done.toString(),
+            downloads.total.toString()
+          )}
+        </div>
+      )}
       {/* Right Side */}
       <div className='footer__wrap footer__right'>
         <div className='footer__right__inner'>

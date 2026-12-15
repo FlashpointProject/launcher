@@ -220,7 +220,8 @@
     "renameView": "Rename Search View",
     "duplicateView": "Duplicate Search View",
     "createNewView": "Create New Search View",
-    "errorLoadingServices": "An error occurred while loading services. Please check the logs for more details."
+    "errorLoadingServices": "An error occurred while loading services. Please check the logs for more details.",
+    "downloadStatus": "DL: {0}/s, {1}/{2}"
   },
   "filter": {
     "dateAdded": "Date Added",

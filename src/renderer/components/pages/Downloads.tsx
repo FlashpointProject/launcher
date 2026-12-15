@@ -1,5 +1,5 @@
 import { useAppDispatch, useAppSelector } from '@renderer/hooks/useAppSelector';
-import { setStatus } from '@renderer/store/downloads/slice';
+import { clearDownloader, setStatus } from '@renderer/store/downloads/slice';
 import { updatePreferences } from '@renderer/store/preferences/slice';
 import { sizeToString } from '@shared/Util';
 import * as Coerce from '@shared/utils/Coerce';
@@ -45,11 +45,18 @@ export function DownloadsPage() {
           </div>
         </div>
         <div className='downloads-page__upper-right'>
-          <SimpleButton
-            value={downloaderState.state === 'running' ? 'Stop' : 'Resume'}
-            disabled={downloaderState.done === downloaderState.total}
-            onClick={onToggleState}
-          />
+          <div className='downloads-page__controls'>
+            <SimpleButton
+              value={downloaderState.state === 'running' ? 'Stop' : 'Resume'}
+              disabled={downloaderState.done === downloaderState.total}
+              onClick={onToggleState}
+            />
+            <SimpleButton
+              value='Clear'
+              disabled={downloaderState.total === 0}
+              onClick={() => dispatch(clearDownloader())}
+            />
+          </div>
           {/* <SimpleButton
             value={'Add All Missing Content'}
             onClick={onAddMissingContent}/> */}

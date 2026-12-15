@@ -224,6 +224,7 @@ export const langTemplate = {
     'duplicateView',
     'createNewView',
     'errorLoadingServices',
+    'downloadStatus',
   ] as const,
   filter: [
     'dateAdded',
@@ -751,6 +752,7 @@ export function getDefaultLocalization(): LangContainer {
   // Get the base language container
   const lang: LangContainer = createLangContainer();
   // Make some changes
+  lang.app.downloadStatus = 'DL: {0}/s, {1}/{2}';
   lang.app.searchPlaceholderCountable += ' {0}';
   lang.config.searchLimitValue += ' {0}';
   lang.config.noExtensionsLoaded += ' {0}';

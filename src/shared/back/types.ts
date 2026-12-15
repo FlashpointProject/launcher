@@ -235,6 +235,8 @@ export enum BackIn {
 
   /** Relaunch the application (main process) */
   RELAUNCH,
+
+  DOWNLOADER_CLEAR,
 }
 
 export enum BackOut {
@@ -500,6 +502,7 @@ export type BackInTemplate = SocketTemplate<BackIn, {
   // Downloader
   [BackIn.DOWNLOADER_GET_STATE]: () => DownloaderState;
   [BackIn.DOWNLOADER_SET_STATUS]: (status: DownloaderStatus) => void;
+  [BackIn.DOWNLOADER_CLEAR]: () => void;
   [BackIn.DOWNLOADER_ADD_MISSING_CONTENT]: () => void;
 
   // Developer

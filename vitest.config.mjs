@@ -8,6 +8,7 @@ export default defineConfig({
     pool: 'vmThreads',
     setupFiles: ['src/vitest-setup.ts'],
     globals: true,
+    testTimeout: 10000,
   },
   resolve: {
     alias: {

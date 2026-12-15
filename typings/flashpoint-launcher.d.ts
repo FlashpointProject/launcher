@@ -2179,6 +2179,7 @@ declare module 'flashpoint-launcher' {
       'duplicateView',
       'createNewView',
       'errorLoadingServices',
+      'downloadStatus',
     ] as const,
     filter: [
       'dateAdded',

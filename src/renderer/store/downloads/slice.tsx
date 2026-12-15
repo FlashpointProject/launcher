@@ -99,6 +99,9 @@ const downloadsSlice = createSlice({
     },
     setStatus(state: DownloadsState, { payload }: PayloadAction<DownloaderStatus>) {
       window.Shared.back.send(BackIn.DOWNLOADER_SET_STATUS, payload);
+    },
+    clearDownloader(state: DownloadsState) {
+      window.Shared.back.send(BackIn.DOWNLOADER_CLEAR);
     }
   }
 });
@@ -108,6 +111,7 @@ export const {
   updateDownloaderStatus,
   updateDownloaderWorker,
   setDownloaderState,
-  setStatus
+  setStatus,
+  clearDownloader
 } = downloadsActions;
 export default downloadsSlice.reducer;
