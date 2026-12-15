@@ -1461,9 +1461,13 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
     }
 
     const previousRateLimit = state.preferences.downloadRateLimit;
+    const previousWorkerCount = state.preferences.downloadWorkerCount;
     state.preferences = data;
     if (data.downloadRateLimit !== undefined && data.downloadRateLimit !== previousRateLimit) {
       state.downloader.setRateLimit(Math.max(0, data.downloadRateLimit) * 1024);
+    }
+    if (data.downloadWorkerCount !== undefined && data.downloadWorkerCount !== previousWorkerCount) {
+      state.downloader.setWorkerCount(data.downloadWorkerCount);
     }
     state.prefsQueue.push(() => {
       PreferencesFile.saveFile(path.join(state.config.flashpointPath, PREFERENCES_FILENAME), state.preferences, state);

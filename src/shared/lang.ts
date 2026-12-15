@@ -33,6 +33,8 @@ export const langTemplate = {
     'symlinkCurationDesc',
     'onDemandImages',
     'onDemandImagesDesc',
+    'downloadWorkerCount',
+    'downloadWorkerCountDesc',
     'onDemandImagesEnabled',
     'onDemandImagesEnabledDesc',
     'onDemandImagesCompressed',

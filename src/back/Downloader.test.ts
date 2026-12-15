@@ -1,17 +1,31 @@
 import { BackOut } from '@shared/back/types';
+import * as fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('.', () => ({
-  fpDatabase: {},
+  fpDatabase: {
+    findGame: vi.fn(),
+    findGameData: vi.fn(),
+  },
 }));
 
+vi.mock('fs-extra', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('fs-extra')>();
+  return {
+    ...actual,
+    existsSync: vi.fn(() => false),
+  };
+});
+
+import { fpDatabase } from '.';
 import { Downloader } from './Downloader';
 
-function createDownloader(downloadRateLimit = 0) {
+function createDownloader(downloadRateLimit = 0, downloadWorkerCount = 2) {
   const broadcast = vi.fn();
   const state = {
     preferences: {
       downloadRateLimit,
+      downloadWorkerCount,
     },
     socketServer: {
       broadcast,
@@ -23,8 +37,7 @@ function createDownloader(downloadRateLimit = 0) {
     'Data/Images',
     'http://images.test/',
     [],
-    state,
-    2
+    state
   );
   return { broadcast, downloader };
 }
@@ -43,6 +56,8 @@ describe('Downloader', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.mocked(fs.existsSync).mockReset().mockReturnValue(false);
   });
 
   it('initializes worker metric fields to zero', () => {
@@ -116,5 +131,50 @@ describe('Downloader', () => {
     expect(broadcast).toHaveBeenCalledWith(BackOut.UPDATE_DOWNLOADER_STATUS, expect.objectContaining({
       bytesPerSecond: 0,
     }));
+  });
+
+  it('resizes the worker pool within the supported limits', () => {
+    const { broadcast, downloader } = createDownloader();
+
+    downloader.setWorkerCount(6);
+    expect(downloader.getWorkerStates()).toHaveLength(6);
+
+    downloader.setWorkerCount(0);
+    expect(downloader.getWorkerStates()).toHaveLength(1);
+
+    downloader.setWorkerCount(13);
+    const workers = downloader.getWorkerStates();
+    expect(workers).toHaveLength(12);
+    expect(new Set(workers.map(worker => worker.id)).size).toBe(12);
+    expect(broadcast).toHaveBeenLastCalledWith(BackOut.UPDATE_DOWNLOADER_WHOLE_STATE, expect.objectContaining({
+      workers: expect.arrayContaining([expect.objectContaining({ id: 12 })]),
+    }));
+  });
+
+  it('lets active workers finish before reducing the worker count', async () => {
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fpDatabase.findGame).mockResolvedValue({
+      id: 'game',
+      logoPath: 'logo.png',
+      screenshotPath: 'screenshot.png',
+    } as any);
+    vi.mocked(fpDatabase.findGameData).mockResolvedValue([]);
+
+    const { downloader } = createDownloader();
+    downloader.start();
+    downloader.addTasks([
+      { id: 'game-1', title: 'Game One' },
+      { id: 'game-2', title: 'Game Two' },
+    ] as any);
+
+    downloader.setWorkerCount(1);
+    expect(downloader.getWorkerStates()).toHaveLength(2);
+
+    await vi.waitFor(() => {
+      expect(downloader.getDone()).toBe(2);
+    });
+
+    expect(downloader.getFailures()).toBe(0);
+    expect(downloader.getWorkerStates()).toHaveLength(1);
   });
 });

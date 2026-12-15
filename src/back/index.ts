@@ -662,8 +662,7 @@ async function prepForInit(initConfig: BackInitArgs): Promise<void> {
     state.preferences.imageFolderPath,
     state.preferences.onDemandBaseUrl,
     state.preferences.gameDataSources,
-    state,
-    4
+    state
   );
 
   // Load Playlists

@@ -32,6 +32,8 @@
     "symlinkCurationDesc": "Uses symbolic links to test curations rather than copying files. Faster and supports MAD4FP. Admin rights required.",
     "onDemandImages": "On Demand Images",
     "onDemandImagesDesc": "Download and save missing logos and screenshots as they are needed.",
+    "downloadWorkerCount": "Download Workers",
+    "downloadWorkerCountDesc": "Number of concurrent download workers (1-12). Workers finish their current task before reducing the count.",
     "onDemandImagesEnabled": "Enabled",
     "onDemandImagesEnabledDesc": "Enable downloading of on-demand logos and screenshots.",
     "onDemandImagesCompressed": "Compressed Images",

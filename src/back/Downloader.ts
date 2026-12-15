@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-declaration-merging */
 import { BackOut } from '@shared/back/types';
 import { downloadFile } from '@shared/Util';
+import { DEFAULT_DOWNLOAD_WORKER_COUNT, normalizeDownloadWorkerCount } from '@shared/preferences/util';
 import { getGameDataFilename } from '@shared/utils/misc';
 import { throttle } from '@shared/utils/throttle';
 import { AxiosError } from 'axios';
@@ -42,6 +43,8 @@ export class Downloader extends WrappedEventEmitter {
   private total: number = 0;
   private done: number = 0;
   private failures: number = 0;
+  private targetWorkerCount: number;
+  private nextWorkerId = 1;
   private metricsTimer: NodeJS.Timeout | undefined;
   private totalSpeedTracker = new SpeedTracker(5000);
 
@@ -51,16 +54,15 @@ export class Downloader extends WrappedEventEmitter {
     public readonly imageFolderPath: string,
     public readonly onDemandBaseUrl: string,
     public readonly sources: GameDataSource[],
-    public state: BackState,
-    workerCount: number
+    public state: BackState
   ) {
     super();
     this.speedBucket = new TokenBucket(Math.max(0, state.preferences?.downloadRateLimit ?? 0) * 1024);
+    const workerCount = normalizeDownloadWorkerCount(state.preferences?.downloadWorkerCount ?? DEFAULT_DOWNLOAD_WORKER_COUNT);
+    this.targetWorkerCount = workerCount;
     log.debug('Downloads', `Starting downloader with ${workerCount} workers`);
     for (let i = 0; i < workerCount; i++) {
-      const worker = new DownloadWorker(this, i + 1);
-      this.workers.push(worker);
-      this.idleWorkers.push(worker);
+      this.createWorker();
     }
     this.status = 'stopped';
   }
@@ -69,12 +71,7 @@ export class Downloader extends WrappedEventEmitter {
     if (this.status === 'stopped') {
       this.status = 'running';
       this.startMetricsTimer();
-      for (let i = 0; i < this.workers.length; i++) {
-        const nextTask = this.getNextTask();
-        if (nextTask) {
-          this.assignTaskToIdleWorker(nextTask);
-        }
-      }
+      this.assignWaitingTasks();
       this.emit('statusChange', this.status);
       this.sendStatusUpdate();
     }
@@ -109,14 +106,7 @@ export class Downloader extends WrappedEventEmitter {
     this.failures = 0;
     this.status = 'running';
 
-    this.state.socketServer.broadcast(BackOut.UPDATE_DOWNLOADER_WHOLE_STATE, {
-      state: this.status,
-      workers: this.getWorkerStates(),
-      total: 0,
-      done: 0,
-      failures: 0,
-      bytesPerSecond: 0,
-    });
+    this.sendWholeState();
   }
 
   public getTotal(): number {
@@ -142,6 +132,23 @@ export class Downloader extends WrappedEventEmitter {
   public setRateLimit(bytesPerSecond: number): void {
     this.speedBucket.setRate(Math.max(0, bytesPerSecond));
     this.sendStatusUpdate();
+  }
+
+  public setWorkerCount(workerCount: number): void {
+    this.targetWorkerCount = normalizeDownloadWorkerCount(workerCount);
+
+    while (this.workers.length > this.targetWorkerCount && this.idleWorkers.length > 0) {
+      this.removeWorker(this.idleWorkers[this.idleWorkers.length - 1]);
+    }
+
+    while (this.workers.length < this.targetWorkerCount) {
+      this.createWorker();
+    }
+
+    if (this.status === 'running') {
+      this.assignWaitingTasks();
+    }
+    this.sendWholeState();
   }
 
   public getTasks(): Record<string, DownloadTask> {
@@ -183,6 +190,44 @@ export class Downloader extends WrappedEventEmitter {
       failures: this.failures,
       bytesPerSecond: this.getTotalRate(),
     });
+  }
+
+  private sendWholeState() {
+    this.state.socketServer.broadcast(BackOut.UPDATE_DOWNLOADER_WHOLE_STATE, {
+      state: this.status,
+      workers: this.getWorkerStates(),
+      total: this.total,
+      done: this.done,
+      failures: this.failures,
+      bytesPerSecond: this.getTotalRate(),
+    });
+  }
+
+  private createWorker() {
+    const worker = new DownloadWorker(this, this.nextWorkerId++);
+    this.workers.push(worker);
+    this.idleWorkers.push(worker);
+  }
+
+  private removeWorker(worker: DownloadWorker) {
+    const workerIndex = this.workers.indexOf(worker);
+    if (workerIndex > -1) {
+      this.workers.splice(workerIndex, 1);
+    }
+    const idleWorkerIndex = this.idleWorkers.indexOf(worker);
+    if (idleWorkerIndex > -1) {
+      this.idleWorkers.splice(idleWorkerIndex, 1);
+    }
+  }
+
+  private assignWaitingTasks() {
+    while (this.idleWorkers.length > 0) {
+      const nextTask = this.getNextTask();
+      if (!nextTask) {
+        return;
+      }
+      this.assignTaskToIdleWorker(nextTask);
+    }
   }
 
   private startMetricsTimer() {
@@ -248,9 +293,14 @@ export class Downloader extends WrappedEventEmitter {
   // Mark the URL as successfully processed
   public signalStatus(worker: DownloadWorker, gameId: string, status: DownloadTaskStatus, errors: string[]): void {
     worker.finishTask();
-    this.broadcastWorkerState(worker);
-    if (!this.idleWorkers.includes(worker)) {
-      this.idleWorkers.push(worker);
+    const retireWorker = this.workers.length > this.targetWorkerCount;
+    if (retireWorker) {
+      this.removeWorker(worker);
+    } else {
+      this.broadcastWorkerState(worker);
+      if (!this.idleWorkers.includes(worker)) {
+        this.idleWorkers.push(worker);
+      }
     }
     if (this.tasks[gameId]) {
       if (this.status === 'running') {
@@ -281,6 +331,9 @@ export class Downloader extends WrappedEventEmitter {
       this.stop();
     }
     this.sendStatusUpdate();
+    if (retireWorker) {
+      this.sendWholeState();
+    }
   }
 
   public onWorkerUpdate(worker: DownloadWorker) {

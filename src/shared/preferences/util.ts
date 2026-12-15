@@ -29,6 +29,15 @@ import { IObjectParserProp, ObjectParser } from '../utils/ObjectParser';
 
 const { num, str } = Coerce;
 
+export const DOWNLOAD_WORKER_COUNT_MIN = 1;
+export const DOWNLOAD_WORKER_COUNT_MAX = 12;
+export const DEFAULT_DOWNLOAD_WORKER_COUNT = 4;
+
+export function normalizeDownloadWorkerCount(value: number): number {
+  const count = Number.isFinite(value) ? Math.round(value) : DEFAULT_DOWNLOAD_WORKER_COUNT;
+  return Math.min(DOWNLOAD_WORKER_COUNT_MAX, Math.max(DOWNLOAD_WORKER_COUNT_MIN, count));
+}
+
 /** Default Preferences Data used for values that are not found in the file */
 export const defaultPreferencesData: Readonly<AppPreferencesData> = Object.freeze<AppPreferencesData>({
   registerProtocol: true,
@@ -75,6 +84,7 @@ export const defaultPreferencesData: Readonly<AppPreferencesData> = Object.freez
   onDemandImagesCompressed: true,
   onDemandBaseUrl: 'https://infinity.unstable.life/images/',
   downloadRateLimit: 0,
+  downloadWorkerCount: DEFAULT_DOWNLOAD_WORKER_COUNT,
   browserModeProxy: 'localhost:22500',
   showLogSource: Object.freeze({
     // (Add log sources that should be hidden by default here)
@@ -208,6 +218,7 @@ export function overwritePreferenceData(
   parser.prop('browserModeProxy',              v => source.browserModeProxy              = str(v), true);
   parser.prop('onDemandBaseUrl',               v => source.onDemandBaseUrl               = parseVarStr(str(v)), true);
   parser.prop('downloadRateLimit',             v => source.downloadRateLimit             = Math.max(0, num(v)), true);
+  parser.prop('downloadWorkerCount',            v => source.downloadWorkerCount           = normalizeDownloadWorkerCount(num(v)), true);
   parser.prop('excludedRandomLibraries',       v => source.excludedRandomLibraries       = strArray(v), true);
   parser.prop('minimizedHomePageBoxes',        v => source.minimizedHomePageBoxes        = strArray(v), true);
   parser.prop('nativePlatforms',               v => source.nativePlatforms               = strArray(v), true);

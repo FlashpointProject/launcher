@@ -1147,6 +1147,8 @@ declare module 'flashpoint-launcher' {
     onDemandBaseUrl: string;
     /** Maximum download rate for the downloader in KB/s (0 = unlimited) */
     downloadRateLimit: number;
+    /** Number of concurrent workers used by the downloader (1-12). */
+    downloadWorkerCount: number;
     /** Proxy server to use during Browser Mode */
     browserModeProxy: string;
     /** Sources to show/hide in the log page. */
@@ -1988,6 +1990,8 @@ declare module 'flashpoint-launcher' {
       'symlinkCurationDesc',
       'onDemandImages',
       'onDemandImagesDesc',
+      'downloadWorkerCount',
+      'downloadWorkerCountDesc',
       'onDemandImagesEnabled',
       'onDemandImagesEnabledDesc',
       'onDemandImagesCompressed',

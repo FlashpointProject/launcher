@@ -6,7 +6,7 @@ import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDefaultAdvancedFilter } from '../search/util';
 import { PreferencesFile } from './PreferencesFile';
-import { defaultPreferencesData } from './util';
+import { defaultPreferencesData, overwritePreferenceData } from './util';
 
 vi.mock('@back/util/misc', async () => {
   const crypto = await import('node:crypto');
@@ -166,5 +166,17 @@ describe('PreferencesFile', () => {
     const loaded = await PreferencesFile.readFile(filePath, tempDir);
 
     expect(loaded).toEqual(expected);
+  });
+
+  it('clamps the download worker count to the supported range', () => {
+    const preferences = deepCopy(defaultPreferencesData);
+
+    expect(preferences.downloadWorkerCount).toBe(4);
+
+    overwritePreferenceData(preferences, { downloadWorkerCount: 0 });
+    expect(preferences.downloadWorkerCount).toBe(1);
+
+    overwritePreferenceData(preferences, { downloadWorkerCount: 20 });
+    expect(preferences.downloadWorkerCount).toBe(12);
   });
 });

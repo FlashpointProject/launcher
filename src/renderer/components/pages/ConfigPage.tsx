@@ -11,6 +11,7 @@ import { BackIn } from '@shared/back/types';
 import { ScreenshotPreviewMode } from '@shared/BrowsePageLayout';
 import { autoCode } from '@shared/lang';
 import { Paths } from '@shared/Paths';
+import { DOWNLOAD_WORKER_COUNT_MAX, DOWNLOAD_WORKER_COUNT_MIN } from '@shared/preferences/util';
 import { deepCopy } from '@shared/Util';
 import * as Coerce from '@shared/utils/Coerce';
 import { formatString } from '@shared/utils/StringFormatter';
@@ -44,6 +45,11 @@ import { SimpleButton } from '../SimpleButton';
 import { TagFilterGroupEditor } from '../TagFilterGroupEditor';
 
 const { num } = Coerce;
+
+const downloadWorkerCountOptions: SelectItem<string>[] = [];
+for (let count = DOWNLOAD_WORKER_COUNT_MIN; count <= DOWNLOAD_WORKER_COUNT_MAX; count++) {
+  downloadWorkerCountOptions.push({ value: count.toString() });
+}
 
 export function ConfigPage() {
   const allStrings = useLocalization();
@@ -990,6 +996,14 @@ export function ConfigPage() {
                 onChange={onSetPreferenceEventFactory('curateServer')}
                 items={serverOptions} />
             )}
+            <ConfigBoxSelect
+              title={strings.downloadWorkerCount}
+              description={strings.downloadWorkerCountDesc}
+              value={preferences.downloadWorkerCount.toString()}
+              onChange={event => dispatch(updatePreferences({
+                downloadWorkerCount: num(event.target.value)
+              }))}
+              items={downloadWorkerCountOptions} />
             {/* Fallback Language */}
             <ConfigBoxSelect
               title={strings.fallbackLanguage}
