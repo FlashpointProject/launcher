@@ -44,6 +44,29 @@ describe('ConfigFile', () => {
     expect(getDefaultConfigData(process.platform).browserModePort).toBe(9000);
   });
 
+  it.each([
+    ['../', 'Launcher'],
+    ['', 'Other'],
+  ])('defaults flashpointPath to "%s" when config is in %s', async (expected, folder) => {
+    const configDir = path.join(tempDir, folder);
+    fs.mkdirSync(configDir);
+
+    const config = await ConfigFile.readOrCreateFile(path.join(configDir, 'config.json'));
+
+    expect(config.flashpointPath).toBe(expected);
+  });
+
+  it('uses the Launcher default when flashpointPath is missing from config', async () => {
+    const configDir = path.join(tempDir, 'Launcher');
+    fs.mkdirSync(configDir);
+    const filePath = path.join(configDir, 'config.json');
+    fs.writeFileSync(filePath, '{}');
+
+    const config = await ConfigFile.readFile(filePath);
+
+    expect(config.flashpointPath).toBe('../');
+  });
+
   it('uses the default for config files without a browser mode port', () => {
     const oldConfig: Record<string, any> = { ...getDefaultConfigData(process.platform) };
     delete oldConfig.browserModePort;

@@ -6,10 +6,12 @@ The `config.json` file will be generated next to the Launcher executable and wil
 
 User or Data version specific options are found in [preferences.json](preferences) instead.
 
+When generated in a folder named `Launcher`, `flashpointPath` defaults to `../` so the parent folder is used as the Flashpoint root.
+
 ## Options
 | Config Key                        | Description                                                                                                                                        |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `flashpointPath`                  | Path to the root folder (where the `/Data` folder will be), can be relative or absolute. Same folder as the working directory when empty.          |
+| `flashpointPath`                  | Path to the root folder (where the `/Data` folder will be), can be relative or absolute. Same folder as the working directory when empty. Defaults to `../` when the config is in a folder named `Launcher`. |
 | `browserMode`                     | If set to true, launches the UI in the default web browser instead of an Electron window. Overridden by the `--browser-mode` and `--app-mode` CLI flags. |
 | `databaseInAppData`                | If set to true, moves the Flashpoint database from `/Data` to the current user's system AppData directory. The install-specific database folder key is stored next to the Launcher executable. Requires a restart. |
 | `startServer`                     | Whether the `server` will be automatically started and closed as defined in [services.json](services)                                              |
