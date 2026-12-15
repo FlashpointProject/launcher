@@ -58,7 +58,7 @@ const copyFiles = [
     // Only copy 7zip execs for packed platform
     from: './extern/7zip-bin',
     to: './extern/7zip-bin',
-    filter: ['${os}/**/*'],
+    filter: ['${os}/${arch}/*'],
   },
   {
     from: './extern/elevate',
