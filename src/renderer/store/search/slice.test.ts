@@ -3,6 +3,7 @@ import searchReducer, {
   createViews,
   deleteView,
   duplicateView,
+  forceSearch,
   GENERAL_VIEW_ID,
   renameView,
   RequestState,
@@ -19,7 +20,9 @@ import searchReducer, {
 } from './slice';
 import { VIEW_PAGE_SIZE } from '@shared/constants';
 import { BackIn } from '@shared/back/types';
+import { getDefaultGameSearch } from '@shared/search/util';
 import { Game, Playlist } from 'flashpoint-launcher';
+import { RootState } from '../store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const TEST_VIEW = 'test-view';
@@ -142,6 +145,39 @@ describe('search slice', () => {
 
       expect(state.views[TEST_VIEW].text).toBe('');
     });
+  });
+
+  it('does not apply the library-tab filter to a playlist on initial search', async () => {
+    let state = searchReducer(newState(), createViews({
+      views: ['arcade'],
+      areLibraries: true,
+      loadViewsText: false,
+      playlists: [playlist()],
+    }));
+    state = searchReducer(state, selectPlaylist({
+      view: 'arcade',
+      playlist: playlist(),
+    }));
+
+    const filter = {
+      ...getDefaultGameSearch(),
+      viewId: 'arcade',
+      searchId: 1,
+      page: 0,
+    };
+    const request = vi.fn().mockResolvedValue(filter);
+    window.Shared.back = { request, send: vi.fn() } as any;
+
+    await forceSearch({ view: 'arcade', useCustomViews: false })(
+      vi.fn(),
+      () => ({ search: state, main: { extOrderables: [] } } as RootState),
+      undefined
+    );
+
+    const parseCall = request.mock.calls.find(([type]) => type === BackIn.PARSE_QUERY_DATA);
+    expect(parseCall).toBeDefined();
+    expect((parseCall?.[1] as any).advancedFilter.library).toEqual({});
+    expect((parseCall?.[1] as any).playlist).toEqual(playlist());
   });
 
   describe('addData', () => {

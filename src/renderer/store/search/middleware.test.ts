@@ -155,11 +155,33 @@ describe('search middleware', () => {
       orderDirection: 'ASC',
       playlist: view.selectedPlaylist,
     });
-    // Non-custom views are filtered to their own library.
-    expect((parseCall?.[1] as any).advancedFilter.library).toEqual({ 'view-1': 'whitelist' });
+    expect((parseCall?.[1] as any).advancedFilter.library).toEqual({});
 
     expect(dispatched('search/setSearchId')).toEqual(setSearchId({ view: 'view-1', searchId: 5 }));
     expect(dispatched('search/setFilter')).toEqual(setFilter({ filter: filter as any }));
+  });
+
+  it('keeps the default library filter when no playlist is selected', async () => {
+    const view = viewState({ selectedPlaylist: undefined });
+    const state = stateWithView(view);
+    mockStore.getState.mockReturnValue(state);
+    vi.mocked(window.Shared.back.request).mockResolvedValue({
+      ...getDefaultGameSearch(),
+      viewId: 'view-1',
+      searchId: 5,
+      page: 0,
+    });
+
+    await fire({
+      type: 'search/selectPlaylist',
+      payload: { view: 'view-1', playlist: undefined },
+    }, state);
+
+    const parseCall = vi.mocked(window.Shared.back.request).mock.calls.find(
+      ([type]) => type === BackIn.PARSE_QUERY_DATA,
+    );
+    expect(parseCall).toBeDefined();
+    expect((parseCall?.[1] as any).advancedFilter.library).toEqual({ 'view-1': 'whitelist' });
   });
 
   it('does not rebuild a search while the view is still waiting', async () => {

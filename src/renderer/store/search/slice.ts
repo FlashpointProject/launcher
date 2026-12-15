@@ -256,7 +256,7 @@ export const forceSearch = createAsyncThunk(
     const advFilter = deepCopy(view.advancedFilter);
     // Get processed query
     if (!payload.useCustomViews) {
-      advFilter.library = {
+      advFilter.library = view.selectedPlaylist ? {} : {
         [view.id]: 'whitelist'
       };
     }

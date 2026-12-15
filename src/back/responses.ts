@@ -2227,7 +2227,7 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
       search.slim = true;
       search.loadRelations.gameData = true;
       games = await fpDatabase.searchGames(search);
-      console.log('Found ' + games.length + ' games');
+      console.log('Found ' + games.length + ' search results to download');
 
       for (let index = 0; index < games.length; index++) {
         const game = games[index];
@@ -2250,7 +2250,7 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
       closeCalculatingDialog();
     }
 
-    console.log('size ' + totalSize);
+    console.log('Estimated download size ' + totalSize);
 
     if (totalSize > 0) {
       // Estimated size larger than 0B, ask the user before downloading

@@ -44,7 +44,7 @@ export function addSearchMiddleware() {
         const advFilter = deepCopy(view.advancedFilter);
         // Get processed query
         if (!view.isCustom) {
-          advFilter.library = {
+          advFilter.library = view.selectedPlaylist ? {} : {
             [view.id]: 'whitelist'
           };
         }
