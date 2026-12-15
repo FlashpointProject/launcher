@@ -408,7 +408,7 @@ export class ConfigPage extends React.Component<ConfigPageProps, ConfigPageState
                 <ConfigBoxCheckbox
                   title={strings.autoClearWininetCache}
                   description={strings.autoClearWininetCacheDesc}
-                  value={allStrings.curate.run}
+                  checked={this.props.preferencesData.autoClearWininetCache}
                   onToggle={this.onChangeAutoClearWininetCache}/>
               )}
               {/* Clear WinINet Cache */}
