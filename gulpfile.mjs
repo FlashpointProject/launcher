@@ -78,11 +78,11 @@ const extraOptions = {
     target: [
       {
         target: 'nsis-web',
-        arch: ['x64', 'ia32'],
+        arch: ['x64'],
       },
       {
         target: '7z',
-        arch: ['x64', 'ia32'],
+        arch: ['x64'],
       },
     ],
     icon: './icons/icon.ico',
@@ -416,7 +416,7 @@ async function nexusPackTask() {
         target: [
           {
             target: 'zip',
-            arch: 'ia32',
+            arch: 'x64',
           }
         ],
         icon: './icons/icon.ico',
@@ -425,12 +425,11 @@ async function nexusPackTask() {
   });
 }
 
-function packTask(done) {
+async function packTask() {
   const publish = config.publish ? publishInfo : []; // Uses Git repo for unpublished builds
   const extraOpts = config.publish ? extraOptions : {};
-  builder
+  await builder
   .build({
-    ia32: process.env.PACK_ARCH === 'ia32' || undefined,
     x64: process.env.PACK_ARCH === 'x64' || undefined,
     config: Object.assign(
       {
@@ -462,14 +461,8 @@ function packTask(done) {
       },
       extraOpts
     ),
-  })
-  .then(() => {
-    console.log('Pack - Done!');
-  })
-  .catch((error) => {
-    console.log('Pack - Error!', error);
-  })
-  .finally(done);
+  });
+  console.log('Pack - Done!');
 }
 
 /* ------ Clean ------ */
