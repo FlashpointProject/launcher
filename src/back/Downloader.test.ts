@@ -121,6 +121,18 @@ describe('Downloader', () => {
     expect(downloader.getTotalRate()).toBe(0);
   });
 
+  it('returns the number of new tasks added', () => {
+    const { downloader } = createDownloader();
+    const games = [
+      { id: 'game-1', title: 'Game One' },
+      { id: 'game-1', title: 'Duplicate Game' },
+      { id: 'game-2', title: 'Game Two' },
+    ] as any;
+
+    expect(downloader.addTasks(games)).toBe(2);
+    expect(downloader.addTasks(games)).toBe(0);
+  });
+
   it('updates the shared speed bucket when the rate limit changes', () => {
     const { broadcast, downloader } = createDownloader();
     const setRateSpy = vi.spyOn(downloader.speedBucket, 'setRate');

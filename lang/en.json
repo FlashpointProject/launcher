@@ -692,7 +692,10 @@
     "allContentDownloadedForSearchResults": "All content for these search results is already present on disk.",
     "allContentDownloadedForPlaylist": "All content for this playlist is already present on disk.",
     "downloadApproximationSearchResults": "Downloading these search results requires approximately {0} of additional space. Continue?",
-    "downloadApproximationPlaylist": "Downloading this playlist requires approximately {0} of additional space. Continue?"
+    "downloadApproximationPlaylist": "Downloading this playlist requires approximately {0} of additional space. Continue?",
+    "preparingGamesForDownload": "Preparing downloads: {0}/{1}",
+    "addingGamesToDownloadQueue": "Adding {0} games to the download queue...",
+    "gamesAddedToDownloadQueue": "Added {0} games to the download queue."
   },
   "libraries": {
     "arcade": "Games",

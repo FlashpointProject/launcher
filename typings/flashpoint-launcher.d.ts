@@ -2662,6 +2662,9 @@ declare module 'flashpoint-launcher' {
       'allContentDownloadedForPlaylist',
       'downloadApproximationSearchResults',
       'downloadApproximationPlaylist',
+      'preparingGamesForDownload',
+      'addingGamesToDownloadQueue',
+      'gamesAddedToDownloadQueue',
     ] as const,
     extensions: [
       'fpssConsentRevokeTitle',

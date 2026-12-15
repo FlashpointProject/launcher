@@ -705,6 +705,9 @@ export const langTemplate = {
     'allContentDownloadedForPlaylist',
     'downloadApproximationSearchResults',
     'downloadApproximationPlaylist',
+    'preparingGamesForDownload',
+    'addingGamesToDownloadQueue',
+    'gamesAddedToDownloadQueue',
   ] as const,
   extensions: [
     'fpssConsentRevokeTitle',

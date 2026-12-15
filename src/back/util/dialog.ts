@@ -1,5 +1,5 @@
 import { BackClient } from '@back/SocketServer';
-import { BackState } from '@back/types';
+import { BackState, ShowMessageBoxFunc } from '@back/types';
 import { BackOut } from '@shared/back/types';
 import { DialogResponse, DialogState, DialogStateTemplate } from 'flashpoint-launcher';
 import { uuid } from './uuid';
@@ -26,4 +26,24 @@ export async function awaitDialog(state: BackState, dialogId: string): Promise<D
       });
     });
   });
+}
+
+export function createDelayedDialog(
+  openDialog: ShowMessageBoxFunc,
+  cancelDialog: (dialogId: string) => void,
+  template: DialogStateTemplate,
+  delayMs: number
+): () => void {
+  let dialogId: string | undefined;
+  const timeout = setTimeout(() => {
+    dialogId = openDialog(template);
+  }, delayMs);
+
+  return () => {
+    clearTimeout(timeout);
+    if (dialogId !== undefined) {
+      cancelDialog(dialogId);
+      dialogId = undefined;
+    }
+  };
 }

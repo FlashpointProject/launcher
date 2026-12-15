@@ -161,6 +161,7 @@ export class Downloader extends WrappedEventEmitter {
 
   public addTasks(games: Game[]) {
     // Bulk send updates in sets of up to 2500
+    let addedCount = 0;
     for (const game of games) {
       if (!this.tasks[game.id]) {
         const newTask: DownloadTask = {
@@ -173,12 +174,14 @@ export class Downloader extends WrappedEventEmitter {
         };
         this.tasks[game.id] = newTask;
         this.total++;
+        addedCount++;
         this.assignTaskToIdleWorker(newTask);
         this.emit('taskChange', newTask);
       }
     }
 
     this.sendStatusUpdate();
+    return addedCount;
   }
 
   private sendStatusUpdate()

@@ -100,7 +100,7 @@ import { genContentTree } from './rust';
 import { getMetaUpdateInfo, syncGames, syncPlatforms, syncRedirects, syncTags } from './sync';
 import { BackState, TagsFile } from './types';
 import { pathTo7zBack } from './util/SevenZip';
-import { awaitDialog, createNewDialog } from './util/dialog';
+import { awaitDialog, createDelayedDialog, createNewDialog } from './util/dialog';
 import { onDidUninstallGameData, onWillUninstallGameData } from './util/events';
 import { dispose } from './util/lifecycle';
 import {
@@ -124,6 +124,8 @@ import {
   runService
 } from './util/misc';
 import { uuid } from './util/uuid';
+
+const DOWNLOAD_SIZE_CALCULATION_DIALOG_DELAY_MS = 750;
 
 function hasMissingGameImages(state: BackState, game: Game): boolean {
   const imageFolder = path.join(state.config.flashpointPath, state.preferences.imageFolderPath);
@@ -890,14 +892,16 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
     const strings = state.languageContainer;
     if (playlist) {
       const openDialog = state.socketServer.showMessageBoxBack(state, event.client);
-      let calculatingDialogId = '';
-      if (playlist.games.length > 200) {
-        calculatingDialogId = openDialog({
+      const closeCalculatingDialog = createDelayedDialog(
+        openDialog,
+        dialogId => state.socketServer.broadcast(BackOut.CANCEL_DIALOG, dialogId),
+        {
           largeMessage: true,
           message: strings.dialog.calculatingDownloadSizeOfPlaylist,
           buttons: []
-        });
-      }
+        },
+        DOWNLOAD_SIZE_CALCULATION_DIALOG_DELAY_MS
+      );
 
       // Find a size estimate before initiating download
       let totalSize = 0;
@@ -933,9 +937,7 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
           }
         }
       } finally {
-        if (calculatingDialogId !== '') {
-          state.socketServer.broadcast(BackOut.CANCEL_DIALOG, calculatingDialogId);
-        }
+        closeCalculatingDialog();
       }
 
       if (totalSize > 0) {
@@ -971,19 +973,85 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
       log.info('Downloads', 'Adding playlist to downloader with ' + playlist.games.length + ' games');
 
       const games: Game[] = [];
-      for (const { gameId } of playlist.games) {
-        try {
-          const game = await fpDatabase.findGame(gameId);
-          if (game && (game.activeDataId !== undefined || gamesWithMissingContent.has(game.id))) {
-            log.info('Downloads', 'Adding game ' + game.id);
-            games.push(game);
+      const progressToastId = uuid();
+      let gamesAdded = 0;
+      try {
+        await state.socketServer.send(
+          event.client,
+          BackOut.TOAST,
+          progressToastId,
+          formatString(
+            strings.dialog.preparingGamesForDownload,
+            '0',
+            playlist.games.length.toString()
+          ) as string,
+          {
+            autoClose: false,
+            closeButton: false,
+            progress: playlist.games.length > 0 ? 0 : 1,
           }
-        } catch (e) {
-          console.error('bad game get');
-          console.error(e);
+        );
+        let lastDialogUpdate = Date.now();
+        for (let index = 0; index < playlist.games.length; index++) {
+          const { gameId } = playlist.games[index];
+          try {
+            const game = await fpDatabase.findGame(gameId);
+            if (game && (game.activeDataId !== undefined || gamesWithMissingContent.has(game.id))) {
+              log.info('Downloads', 'Adding game ' + game.id);
+              games.push(game);
+            }
+          } catch (e) {
+            console.error('bad game get');
+            console.error(e);
+          }
+
+          const processed = index + 1;
+          if (processed === playlist.games.length || Date.now() - lastDialogUpdate >= 250) {
+            await state.socketServer.send(
+              event.client,
+              BackOut.TOAST,
+              progressToastId,
+              formatString(
+                strings.dialog.preparingGamesForDownload,
+                processed.toString(),
+                playlist.games.length.toString()
+              ) as string,
+              {
+                autoClose: false,
+                closeButton: false,
+                progress: playlist.games.length > 0 ? processed / playlist.games.length : 1,
+              }
+            );
+            lastDialogUpdate = Date.now();
+          }
         }
+
+        await state.socketServer.send(
+          event.client,
+          BackOut.TOAST,
+          progressToastId,
+          formatString(strings.dialog.addingGamesToDownloadQueue, games.length.toString()) as string,
+          {
+            autoClose: false,
+            closeButton: false,
+            progress: 1,
+          }
+        );
+        gamesAdded = state.downloader.addTasks(games);
+      } finally {
+        await state.socketServer.send(event.client, BackOut.CANCEL_TOAST, progressToastId);
       }
-      state.downloader.addTasks(games);
+      await state.socketServer.send(
+        event.client,
+        BackOut.TOAST,
+        uuid(),
+        formatString(strings.dialog.gamesAddedToDownloadQueue, gamesAdded.toString()) as string,
+        {
+          type: 'success',
+          autoClose: 3000,
+          closeButton: true,
+        }
+      );
 
       return true;
     } else {
@@ -2135,36 +2203,50 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
   state.socketServer.register(BackIn.DOWNLOAD_SEARCH_RESULTS, async (event, query) => {
     const openDialog = state.socketServer.showMessageBoxBack(state, event.client);
     const strings = state.languageContainer;
-    const dialogId = openDialog({
-      largeMessage: true,
-      message: strings.dialog.calculatingDownloadSizeOfSearchResults,
-      buttons: []
-    });
+    const closeCalculatingDialog = createDelayedDialog(
+      openDialog,
+      dialogId => state.socketServer.broadcast(BackOut.CANCEL_DIALOG, dialogId),
+      {
+        largeMessage: true,
+        message: strings.dialog.calculatingDownloadSizeOfSearchResults,
+        buttons: []
+      },
+      DOWNLOAD_SIZE_CALCULATION_DIALOG_DELAY_MS
+    );
 
-    const search = fpDatabase.parseUserSearchInput('').search;
-    search.limit = 9999999999;
-    search.filter = query.filter;
-    search.slim = true;
-    search.loadRelations.gameData = true;
-    const games = await fpDatabase.searchGames(search);
-    console.log('Found ' + games.length + ' games');
-
+    let games: Game[] = [];
     let totalSize = 0;
     let hasMissingImages = false;
-    for (const game of games) {
-      if (game.gameData) {
-        for (const gd of game.gameData) {
-          if (!gd.presentOnDisk) {
-            totalSize += gd.size;
+    try {
+      const search = fpDatabase.parseUserSearchInput('').search;
+      search.limit = 9999999999;
+      search.filter = query.filter;
+      search.slim = true;
+      search.loadRelations.gameData = true;
+      games = await fpDatabase.searchGames(search);
+      console.log('Found ' + games.length + ' games');
+
+      for (let index = 0; index < games.length; index++) {
+        const game = games[index];
+        if (game.gameData) {
+          for (const gd of game.gameData) {
+            if (!gd.presentOnDisk) {
+              totalSize += gd.size;
+            }
           }
         }
+        if (hasMissingGameImages(state, game)) {
+          hasMissingImages = true;
+        }
+        if ((index + 1) % 500 === 0) {
+          // Let the delayed timer keep behaving
+          await promiseSleep(0);
+        }
       }
-      if (hasMissingGameImages(state, game)) {
-        hasMissingImages = true;
-      }
+    } finally {
+      closeCalculatingDialog();
     }
 
-    state.socketServer.broadcast(BackOut.CANCEL_DIALOG, dialogId);
     console.log('size ' + totalSize);
 
     if (totalSize > 0) {
@@ -2192,10 +2274,37 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
       return;
     }
 
-    state.downloader.addTasks(games);
-    if (state.downloader.status !== 'running') {
-      state.downloader.start();
+    const progressToastId = uuid();
+    let gamesAdded = 0;
+    try {
+      await state.socketServer.send(
+        event.client,
+        BackOut.TOAST,
+        progressToastId,
+        formatString(strings.dialog.addingGamesToDownloadQueue, games.length.toString()) as string,
+        {
+          autoClose: false,
+          closeButton: false,
+        }
+      );
+      gamesAdded = state.downloader.addTasks(games);
+      if (state.downloader.status !== 'running') {
+        state.downloader.start();
+      }
+    } finally {
+      await state.socketServer.send(event.client, BackOut.CANCEL_TOAST, progressToastId);
     }
+    await state.socketServer.send(
+      event.client,
+      BackOut.TOAST,
+      uuid(),
+      formatString(strings.dialog.gamesAddedToDownloadQueue, gamesAdded.toString()) as string,
+      {
+        type: 'success',
+        autoClose: 3000,
+        closeButton: true,
+      }
+    );
   });
 
   state.socketServer.register(BackIn.EXPORT_META_EDIT, async (event, id, properties) => {
