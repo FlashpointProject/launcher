@@ -631,10 +631,10 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
   state.socketServer.register(BackIn.INIT_LISTEN, (event) => {
     const done: BackInit[] = [];
     for (const key in state.init) {
-      const init: BackInit = key as any;
+      const init: BackInit = Number(key) as BackInit;
       if (state.init[init]) {
         done.push(init);
-      } else {
+      } else if (init !== BackInit.PLAYLISTS) {
         state.initEmitter.once(init, () => {
           state.socketServer.send(event.client, BackOut.INIT_EVENT, { done: [ init ] });
         });

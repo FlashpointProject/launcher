@@ -1560,6 +1560,9 @@ body {
   border-radius: 2px;
   box-shadow: 0px 2px 4px 0px #09090a;
 }
+.search-bar-button {
+  color: var(--layout__primary-text-color);
+}
 
 .search-selector:hover,
 .search-bar-simple-box:hover {

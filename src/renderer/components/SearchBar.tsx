@@ -539,11 +539,14 @@ export function SearchBar() {
               <DynamicComponent key={name} name={name} props={searchComponentProps}/>
             );
           }) }
-          <SimpleButton
-            value="Download All Results"
+          <div
+            className='search-bar-simple-box searchable-select-title search-bar-button'
             onClick={() => {
               window.Shared.back.send(BackIn.DOWNLOAD_SEARCH_RESULTS, searchFilter);
-            }}/>
+            }}>
+            <div>Download Results</div>
+            <OpenIcon icon='data-transfer-download'/>
+          </div>
         </div>
       )}
     </div>
