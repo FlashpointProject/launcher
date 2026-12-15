@@ -22,4 +22,15 @@ describe('SplashScreen', () => {
       { timeout: 1500 }
     );
   });
+
+  it('shows a spinner while the database is being moved', () => {
+    const { container, getByText, store } = renderWithProviders(<SplashScreen/>);
+
+    act(() => store.dispatch(setMainState({
+      databaseMigrationInProgress: true,
+    })));
+
+    expect(getByText('Moving Database')).toBeInTheDocument();
+    expect(container.querySelector('.lds-spinner')).toBeInTheDocument();
+  });
 });

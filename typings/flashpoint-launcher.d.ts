@@ -1010,6 +1010,8 @@ declare module 'flashpoint-launcher' {
     flashpointPath: string;
     /** If the launcher should run its UI in the default web browser instead of an Electron window. */
     browserMode: boolean;
+    /** If the Flashpoint database should be stored in the user's application data directory. */
+    databaseInAppData: boolean;
     /**
        * If the Server should be started, and closed, together with this application.
        * The "server" is defined in "services.json".
@@ -2023,6 +2025,8 @@ declare module 'flashpoint-launcher' {
       'flashpointPathDesc',
       'browserMode',
       'browserModeDesc',
+      'databaseInAppData',
+      'databaseInAppDataDesc',
       'useWine',
       'useWineDesc',
       'libraries',
@@ -3372,6 +3376,8 @@ declare module 'flashpoint-launcher-renderer' {
 
   type MainState = {
     config: AppConfigData;
+    backendShuttingDown: boolean;
+    databaseMigrationInProgress: boolean;
     unrecoverableError?: UnrecoverableError;
     gotdList: GameOfTheDay[] | undefined;
     libraries: string[];

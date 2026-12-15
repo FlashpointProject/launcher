@@ -65,6 +65,8 @@
     "flashpointPathDesc": "Path to the Flashpoint folder (can be relative)",
     "browserMode": "Browser Mode",
     "browserModeDesc": "Run the launcher UI in your web browser instead of a desktop window. Requires restarting the launcher.",
+    "databaseInAppData": "Slow Drive Mode",
+    "databaseInAppDataDesc": "Move the Flashpoint database to the current user's AppData folder (or OS equivalent). This can significantly speed up load and search times if Flashpoint is installed on a slower drive, but loses portability.",
     "browse": "Browse",
     "libraries": "Libraries",
     "randomLibraries": "Random Libraries",

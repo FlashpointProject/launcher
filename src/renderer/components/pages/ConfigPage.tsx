@@ -74,6 +74,7 @@ export function ConfigPage() {
   const [editingTagFilterGroup, setEditingTagFilterGroup] = useState<TagFilterGroup>();
   const [bannedTagsDialogOpen, setBannedTagsDialogOpen] = useState(false);
   const [browserMode, setBrowserMode] = useState(config.browserMode);
+  const [databaseInAppData, setDatabaseInAppData] = useState(config.databaseInAppData);
   const [flashpointPath, setFlashpointPath] = useState(window.Shared.rawFlashpointPath);
   const [isFlashpointPathValid, setIsFlashpointPathValid] = useState<boolean>();
 
@@ -670,6 +671,32 @@ export function ConfigPage() {
     }
   };
 
+  const onToggleDatabaseInAppData = async (enabled: boolean) => {
+    const result = await openConfirmDialog({
+      message: allStrings.dialog.restartToApplySetting,
+      buttons: [allStrings.misc.yes, allStrings.misc.no],
+      cancelId: 1
+    });
+    if (result !== 0) {
+      return;
+    }
+    try {
+      await window.Shared.back.request(BackIn.UPDATE_CONFIG, {
+        databaseInAppData: enabled
+      });
+      setDatabaseInAppData(enabled);
+      dispatch(setMainState({
+        config: {
+          ...config,
+          databaseInAppData: enabled
+        }
+      }));
+      restartApplication();
+    } catch (err) {
+      createErrorDialogWithPrefix('Failed to update config')(err);
+    }
+  };
+
 
   return (
     <div className='config-page simple-scroll'>
@@ -889,6 +916,12 @@ export function ConfigPage() {
                 <div className='setting__row__content__disabled-text'>{strings.cannotEditInBrowserMode}</div>
               )}
             </ConfigBox>
+            {/* Database in AppData */}
+            <ConfigBoxCheckbox
+              title={strings.databaseInAppData}
+              description={strings.databaseInAppDataDesc}
+              checked={databaseInAppData}
+              onToggle={onToggleDatabaseInAppData} />
             {/* Browser Mode */}
             <ConfigBoxCheckbox
               title={strings.browserMode}

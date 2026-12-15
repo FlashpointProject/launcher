@@ -47,6 +47,7 @@ export type BackState = {
   config: flashpoint.AppConfigData;
   extConfig: flashpoint.AppExtConfigData;
   configFolder: string;
+  appDataPath: string;
   exePath: string;
   localeCode: string;
   rawFlashpointPath: string;

@@ -67,6 +67,7 @@ import { ServicesFile } from './ServicesFile';
 import { SocketServer } from './SocketServer';
 import { newSystemThemeWatcher, newThemeWatcher } from './Themes';
 import { BackState } from './types';
+import { resolveDatabasePath } from './DatabaseStorage';
 import { awaitDialog } from './util/dialog';
 import { EventQueue } from './util/EventQueue';
 import { onDidInstallGameData, onDidRemoveGame, onDidRemovePlaylistGame, onDidUninstallGameData, onDidUpdateGame, onDidUpdatePlaylist, onDidUpdatePlaylistGame, onServiceChange, onWillImportCuration, onWillUninstallGameData } from './util/events';
@@ -117,6 +118,7 @@ export const state: BackState = {
   config: createErrorProxy('config'),
   extConfig: createErrorProxy('extConfig'),
   configFolder: createErrorProxy('configFolder'),
+  appDataPath: createErrorProxy('appDataPath'),
   exePath: createErrorProxy('exePath'),
   localeCode: createErrorProxy('countryCode'),
   suggestions: createErrorProxy('suggestions'),
@@ -286,6 +288,7 @@ async function main() {
     // On windows you have to wait for app to be ready before you call app.getLocale() (so it will be sent later)
     localeCode: 'en',
     exePath: args['exe-path'],
+    appDataPath: args['app-data-path'],
     acceptRemote: args['accept-remote'],
   };
   state.isElectron = args.electron;
@@ -330,6 +333,14 @@ function getArgs() {
         short: 'e',
         default: process.cwd()
       },
+      'app-data-path': {
+        type: 'string',
+        default: process.env.APPDATA || (process.platform === 'win32'
+          ? path.join(os.homedir(), 'AppData', 'Roaming')
+          : process.platform === 'darwin'
+            ? path.join(os.homedir(), 'Library', 'Application Support')
+            : process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'))
+      },
       'accept-remote': {
         type: 'boolean',
         short: 'r',
@@ -355,6 +366,7 @@ function getArgs() {
     -v, --verbose               Enable verbose logging
     -l, --locale <code>         Locale code (default: en)
     -e, --exe-path <path>       Executable path (default: current directory)
+    --app-data-path <path>      System application data folder
     -r, --accept-remote         Accept remote connections
     -h, --help                  Show this help message
       `);
@@ -368,6 +380,13 @@ function registerExceptionCatchers() {
   const excepted = (error: UnrecoverableError) => {
     state.socketServer.broadcast(BackOut.UNRECOVERABLE_ERROR, error);
   };
+
+  process.stdout.on('error', error => {
+    // This can happen during shutdown and throw a frontend error. Still not really sure why, when it's in browser?
+    if ((error as NodeJS.ErrnoException).code !== 'EPIPE') {
+      throw error;
+    }
+  });
 
   process.on('uncaughtException', (error, origin) => {
     if (error instanceof Error) {
@@ -394,6 +413,7 @@ async function prepForInit(initConfig: BackInitArgs): Promise<void> {
   state.isDev = initConfig.isDev;
   state.verbose = initConfig.verbose;
   state.configFolder = initConfig.configFolder;
+  state.appDataPath = initConfig.appDataPath;
   state.localeCode = initConfig.localeCode;
   state.exePath = initConfig.exePath;
   state.acceptRemote = initConfig.acceptRemote;
@@ -912,7 +932,15 @@ async function initialize() {
     enableDebug();
   }
 
-  const databasePath = path.resolve(state.config.flashpointPath, 'Data', 'flashpoint.sqlite');
+  const dataDatabasePath = path.resolve(state.config.flashpointPath, 'Data', 'flashpoint.sqlite');
+  const databasePath = await resolveDatabasePath(
+    dataDatabasePath,
+    state.appDataPath,
+    state.configFolder,
+    state.config.databaseInAppData,
+    inProgress => state.socketServer.broadcast(BackOut.DATABASE_MIGRATION_STATUS, inProgress)
+  );
+  log.info('Launcher', `Loading Flashpoint database from "${databasePath}"`);
   try {
     fpDatabase.loadDatabase(databasePath);
   } catch (e) {

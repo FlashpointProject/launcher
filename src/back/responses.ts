@@ -1491,7 +1491,10 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
     overwriteConfigData(newConfig, data);
 
     try { await ConfigFile.saveFile(path.join(state.configFolder, CONFIG_FILENAME), newConfig); }
-    catch (error: any) { log.error('Launcher', error); }
+    catch (error: any) {
+      log.error('Launcher', error);
+      throw error;
+    }
   });
 
   state.socketServer.register(BackIn.SET_EXTENSION_ENABLED, async (event, extId, enable) => {

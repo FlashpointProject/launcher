@@ -11,6 +11,7 @@ User or Data version specific options are found in [preferences.json](preference
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `flashpointPath`                  | Path to the root folder (where the `/Data` folder will be), can be relative or absolute. Same folder as the working directory when empty.          |
 | `browserMode`                     | If set to true, launches the UI in the default web browser instead of an Electron window. Overridden by the `--browser-mode` and `--app-mode` CLI flags. |
+| `databaseInAppData`                | If set to true, moves the Flashpoint database from `/Data` to the current user's system AppData directory. The install-specific database folder key is stored next to the Launcher executable. Requires a restart. |
 | `startServer`                     | Whether the `server` will be automatically started and closed as defined in [services.json](services)                                              |
 | `backPortMin` / `backPortMax`     | Port range the Launcher will iterate over to get a free port when opening the websocket for front / back communication                             |
 | `imagesPortMin` / `imagesPortMax` | Port range the Launcher will iterate over to get a free port when opening the Fileserver to respond to image (and curate file) local web requests. |
@@ -26,6 +27,7 @@ User or Data version specific options are found in [preferences.json](preference
 {
   "flashpointPath": "",
   "browserMode": false,
+  "databaseInAppData": false,
   "startServer": true,
   "backPortMin": 12001,
   "backPortMax": 12100,

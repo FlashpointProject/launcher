@@ -36,6 +36,10 @@ describe('ConfigFile', () => {
     return config as AppConfigData;
   }
 
+  it('keeps the database in Data by default', () => {
+    expect(getDefaultConfigData(process.platform).databaseInAppData).toBe(false);
+  });
+
   it('round-trips every field through saveFile and readFile', async () => {
     const filePath = path.join(tempDir, 'config.json');
     const expected = createNonDefaultConfig();

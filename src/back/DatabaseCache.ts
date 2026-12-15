@@ -181,7 +181,7 @@ function getStringCachedDataFactory(
         return cache!.data;
       }
       gameSaveCountLocal = gameSaveCount;
-      console.log(`Cache miss for ${key}${flatKey ? ` (${flatKey})` : ''}, rebuilding...`);
+      console.log(`Cache miss for ${key}, rebuilding...`);
       const search = getTaggedSearch(tagFilters);
       const data = await doSearch(search);
       cache = await saveStringCache(cachePath, gameCount, flatKey, data);

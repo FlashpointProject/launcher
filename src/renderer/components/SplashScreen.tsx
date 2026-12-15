@@ -1,6 +1,7 @@
 import { useAppSelector } from '@renderer/hooks/useAppSelector';
 import { BackInit } from '@shared/back/types';
 import { PropsWithChildren, useEffect, useState } from 'react';
+import { Spinner } from './Spinner';
 
 type SplashScreenProps = PropsWithChildren;
 
@@ -8,6 +9,8 @@ export function SplashScreen(props: SplashScreenProps) {
   const quitting = useAppSelector(state => state.main.quitting);
   const loadedAll = useAppSelector(state => state.main.loadedAll);
   const loaded = useAppSelector(state => state.main.loaded);
+  const databaseMigrationInProgress = useAppSelector(state => state.main.databaseMigrationInProgress);
+  const showMigrationSpinner = databaseMigrationInProgress && !quitting;
   const [finished, setFinished] = useState(false);
 
   useEffect(() => {
@@ -25,14 +28,14 @@ export function SplashScreen(props: SplashScreenProps) {
 
   const splashScreen = !finished ? (
     <div className={'splash-screen' + extraClass}>
-      <div className='splash-screen__logo fp-logo-box'>
-        <div className='fp-logo' />
+      <div className={showMigrationSpinner ? 'splash-screen__logo' : 'splash-screen__logo fp-logo-box'}>
+        { showMigrationSpinner ? <Spinner/> : <div className='fp-logo' /> }
       </div>
       <div className='splash-screen__status-block'>
         <div className='splash-screen__status-header'>
-          { quitting ? 'Closing Down' : 'Loading' }
+          { quitting ? 'Closing Down' : databaseMigrationInProgress ? 'Moving Database' : 'Loading' }
         </div>
-        { !loaded[BackInit.DATABASE] ? (
+        { !loaded[BackInit.DATABASE] && !databaseMigrationInProgress ? (
           <div className='splash-screen__status'>
             Database
           </div>

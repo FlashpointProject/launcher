@@ -138,6 +138,7 @@ export function App() {
   const strings = useAppSelector(state => state.main.lang);
   const stopRender = useAppSelector(state => state.main.stopRender);
   const socketOpen = useAppSelector(state => state.main.socketOpen);
+  const backendShuttingDown = useAppSelector(state => state.main.backendShuttingDown);
   const openDialogs = useAppSelector(state => state.main.openDialogs);
   const downloadOpen = useAppSelector(state => state.main.downloadOpen);
   const downloadVerifying = useAppSelector(state => state.main.downloadVerifying);
@@ -262,12 +263,24 @@ export function App() {
             {!stopRender ? (
               <>
                 {/* Backend Crash Log and Report */}
-                {!socketOpen && (
+                {(!socketOpen || backendShuttingDown) && (
                   <FloatingContainer>
                     <>
-                      <div className='main-output-header'>Disconnected from Backend</div>
-                      <div>Reconnecting...</div>
-                      { window.electronAPI !== undefined && (
+                      <div className='main-output-header'>
+                        {backendShuttingDown ? 'Launcher Shutting Down' : 'Disconnected from Backend'}
+                      </div>
+                      <div>
+                        {backendShuttingDown
+                          ? ''
+                          : 'Retrying connection...'}
+                      </div>
+                      { backendShuttingDown && window.electronAPI === undefined && (
+                        <div>You can close this page.</div>
+                      )}
+                      { !backendShuttingDown && window.electronAPI === undefined && (
+                        <div>If it does not reconnect, restart the Launcher.</div>
+                      )}
+                      { !backendShuttingDown && window.electronAPI !== undefined && (
                         <div className='main-output-buttons'>
                           <SimpleButton
                             onClick={() => {
@@ -521,11 +534,13 @@ function initApp(dispatch: AppDispatch) {
 
   dispatch(setEntries(window.Shared.initialLogEntries));
 
-  window.Shared.back.onStateChange = (state) => {
+  const updateSocketState = (state: boolean) => {
     dispatch(setMainState({
       socketOpen: state
     }));
   };
+  window.Shared.back.onStateChange = updateSocketState;
+  updateSocketState(window.Shared.back.client.socket?.readyState === WebSocket.OPEN);
 
   // Delete old field
   localStorage.removeItem('fpfss_user');
@@ -657,6 +672,19 @@ function registerWebsocketListeners(dispatch: AppDispatch) {
 
   window.Shared.back.register(BackOut.UNRECOVERABLE_ERROR, (event, error) => {
     dispatch(setUnrecoverableError(error));
+  });
+
+  window.Shared.back.register(BackOut.QUIT, () => {
+    window.Shared.back.allowDeath();
+    dispatch(setMainState({
+      backendShuttingDown: true
+    }));
+  });
+
+  window.Shared.back.register(BackOut.DATABASE_MIGRATION_STATUS, (event, inProgress) => {
+    dispatch(setMainState({
+      databaseMigrationInProgress: inProgress
+    }));
   });
 
   window.Shared.back.register(BackOut.TOAST, (event, toastId, content, data) => {

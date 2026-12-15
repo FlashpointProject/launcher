@@ -252,6 +252,7 @@ export function main(init: Init): void {
           '--config-folder', state.mainFolderPath,
           '--locale', localeCode,
           '--exe-path', app.getPath('exe'),
+          '--app-data-path', app.getPath('appData'),
           '--electron',
         ];
         if (Util.isDev) { args.push('--dev'); }

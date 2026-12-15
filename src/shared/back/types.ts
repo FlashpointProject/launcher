@@ -338,7 +338,9 @@ export enum BackOut {
 
   UNRECOVERABLE_ERROR,
 
-  RELAUNCH
+  RELAUNCH,
+
+  DATABASE_MIGRATION_STATUS
 }
 
 export const BackRes = {
@@ -620,7 +622,9 @@ export type BackOutTemplate = SocketTemplate<BackOut, {
   [BackOut.FPFSS_ACTION]: (source: GameMetadataSource, extId: string) => FpfssActionPayload;
 
   [BackOut.UNRECOVERABLE_ERROR]: (error: UnrecoverableError) => void;
+
   [BackOut.RELAUNCH]: () => void;
+  [BackOut.DATABASE_MIGRATION_STATUS]: (inProgress: boolean) => void;
 }>
 
 export type FpfssActionPayload = {
@@ -639,6 +643,7 @@ export type BackInitArgs = {
   verbose: boolean;
   localeCode: string;
   exePath: string;
+  appDataPath: string;
   /** If the back should accept remote clients to connect (renderers from different machines). */
   acceptRemote: boolean;
 }

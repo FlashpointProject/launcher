@@ -101,6 +101,8 @@ const DEFAULT_DISPLAYS: DisplaySettings = {
 export function initialMainState(): MainState {
   return {
     config: getDefaultConfigData('win32'),
+    backendShuttingDown: false,
+    databaseMigrationInProgress: false,
     gotdList: [],
     libraries: [],
     serverNames: [],

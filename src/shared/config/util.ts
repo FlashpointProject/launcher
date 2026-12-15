@@ -13,6 +13,7 @@ type IConfigDataDefaults = {
 const configDataDefaultBase: Readonly<AppConfigData> = Object.freeze({
   flashpointPath: '',
   browserMode: false,
+  databaseInAppData: false,
   startServer: true,
   backPortMin: 12001,
   backPortMax: 12100,
@@ -71,6 +72,7 @@ export function overwriteConfigData(
   });
   parser.prop('flashpointPath',         v => source.flashpointPath         = parseVarStr(str(v)));
   parser.prop('browserMode',            v => source.browserMode            = !!v);
+  parser.prop('databaseInAppData',       v => source.databaseInAppData     = !!v);
   parser.prop('startServer',            v => source.startServer            = !!v);
   parser.prop('backPortMin',            v => source.backPortMin            = num(v));
   parser.prop('backPortMax',            v => source.backPortMax            = num(v));
