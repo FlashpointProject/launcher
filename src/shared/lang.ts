@@ -3,7 +3,6 @@ import { BaseLangContainer, LangCategory, LangContainer, LangTemplate } from 'fl
 export const langTemplate = {
   config: [
     'configHeader',
-    'configDesc',
     'preferencesHeader',
     'extremeGames',
     'extremeGamesDesc',

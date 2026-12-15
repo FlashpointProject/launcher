@@ -2,7 +2,6 @@
   "name": "English",
   "config": {
     "configHeader": "Config",
-    "configDesc": "(You must press 'Save & Restart' for some changes to take effect)",
     "preferencesHeader": "Preferences",
     "extremeGames": "Show Extreme Filters",
     "extremeGamesDesc": "Allows Extreme tag filters to be toggled, created and modified to control content unsuitable for children.",

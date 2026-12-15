@@ -725,7 +725,6 @@ export function ConfigPage() {
     <div className='config-page simple-scroll'>
       <div className='config-page__inner'>
         <h1 className='config-page__title'>{strings.configHeader}</h1>
-        <p className='config-page__description'>{strings.configDesc}</p>
 
         {/* -- Preferences -- */}
         <div className='setting'>

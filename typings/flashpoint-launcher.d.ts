@@ -1964,7 +1964,6 @@ declare module 'flashpoint-launcher' {
   const langTemplate = {
     config: [
       'configHeader',
-      'configDesc',
       'preferencesHeader',
       'extremeGames',
       'extremeGamesDesc',
