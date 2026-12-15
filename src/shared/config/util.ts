@@ -13,6 +13,7 @@ type IConfigDataDefaults = {
 const configDataDefaultBase: Readonly<AppConfigData> = Object.freeze({
   flashpointPath: '',
   browserMode: false,
+  browserModePort: 9000,
   databaseInAppData: false,
   startServer: true,
   backPortMin: 12001,
@@ -53,6 +54,17 @@ export function getDefaultConfigData(platform: NodeJS.Platform): AppConfigData {
   return configDataDefaults[platform] || configDataDefaultBase;
 }
 
+export function parseBrowserModePort(value: unknown): number | undefined {
+  if (typeof value !== 'number' && typeof value !== 'string') {
+    return undefined;
+  }
+  if (typeof value === 'string' && !/^\d+$/.test(value)) {
+    return undefined;
+  }
+  const port = Number(value);
+  return Number.isInteger(port) && port >= 1024 && port <= 65535 ? port : undefined;
+}
+
 /**
  * Overwrite a config data object with data from another object.
  *
@@ -72,6 +84,14 @@ export function overwriteConfigData(
   });
   parser.prop('flashpointPath',         v => source.flashpointPath         = parseVarStr(str(v)));
   parser.prop('browserMode',            v => source.browserMode            = !!v);
+  parser.prop('browserModePort',        v => {
+    const port = parseBrowserModePort(v);
+    if (port === undefined) {
+      onError?.(`Invalid browser mode port "${v}", expected a number from 1 to 65535.`);
+    } else {
+      source.browserModePort = port;
+    }
+  }, true);
   parser.prop('databaseInAppData',       v => source.databaseInAppData     = !!v);
   parser.prop('startServer',            v => source.startServer            = !!v);
   parser.prop('backPortMin',            v => source.backPortMin            = num(v));

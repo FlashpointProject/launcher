@@ -66,6 +66,8 @@ export const langTemplate = {
     'flashpointPathDesc',
     'browserMode',
     'browserModeDesc',
+    'browserModePort',
+    'browserModePortDesc',
     'databaseInAppData',
     'databaseInAppDataDesc',
     'useWine',

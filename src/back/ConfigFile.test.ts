@@ -1,4 +1,4 @@
-import { getDefaultConfigData } from '@shared/config/util';
+import { getDefaultConfigData, overwriteConfigData, parseBrowserModePort } from '@shared/config/util';
 import { deepCopy } from '@shared/Util';
 import { AppConfigData } from 'flashpoint-launcher';
 import * as fs from 'node:fs';
@@ -38,6 +38,58 @@ describe('ConfigFile', () => {
 
   it('keeps the database in Data by default', () => {
     expect(getDefaultConfigData(process.platform).databaseInAppData).toBe(false);
+  });
+
+  it('defaults the browser mode port to 9000', () => {
+    expect(getDefaultConfigData(process.platform).browserModePort).toBe(9000);
+  });
+
+  it('uses the default for config files without a browser mode port', () => {
+    const oldConfig: Record<string, any> = { ...getDefaultConfigData(process.platform) };
+    delete oldConfig.browserModePort;
+    const errors: string[] = [];
+    const config = overwriteConfigData(
+      deepCopy(getDefaultConfigData(process.platform)),
+      oldConfig,
+      error => errors.push(error)
+    );
+
+    expect(config.browserModePort).toBe(9000);
+    expect(errors).toHaveLength(0);
+  });
+
+  it.each([
+    ['9000', 9000],
+    ['65535', 65535],
+    [8080, 8080],
+  ])('parses valid browser mode port %s', (value, expected) => {
+    expect(parseBrowserModePort(value)).toBe(expected);
+  });
+
+  it.each(['', '0', '65536', '80.5', 'not-a-port', ' 80 '])(
+    'rejects invalid browser mode port %s',
+    value => {
+      expect(parseBrowserModePort(value)).toBeUndefined();
+    }
+  );
+
+  it.each(['1', '256', '1023'])(
+    'rejects out of bounds browser mode port %s',
+    value => {
+      expect(parseBrowserModePort(value)).toBeUndefined();
+    }
+  );
+
+  it('keeps the default port and reports an invalid saved port', () => {
+    const errors: string[] = [];
+    const config = overwriteConfigData(
+      deepCopy(getDefaultConfigData(process.platform)),
+      { ...getDefaultConfigData(process.platform), browserModePort: 70000 },
+      error => errors.push(error)
+    );
+
+    expect(config.browserModePort).toBe(9000);
+    expect(errors).toHaveLength(1);
   });
 
   it('round-trips every field through saveFile and readFile', async () => {

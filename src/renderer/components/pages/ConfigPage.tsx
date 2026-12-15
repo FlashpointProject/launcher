@@ -9,6 +9,7 @@ import { newAppPathOverride, newBannedTag, newTagFilterGroup, removeAppPathOverr
 import { GENERAL_VIEW_ID } from '@renderer/store/search/slice';
 import { BackIn } from '@shared/back/types';
 import { ScreenshotPreviewMode } from '@shared/BrowsePageLayout';
+import { parseBrowserModePort } from '@shared/config/util';
 import { autoCode } from '@shared/lang';
 import { Paths } from '@shared/Paths';
 import { DOWNLOAD_WORKER_COUNT_MAX, DOWNLOAD_WORKER_COUNT_MIN } from '@shared/preferences/util';
@@ -74,6 +75,7 @@ export function ConfigPage() {
   const [editingTagFilterGroup, setEditingTagFilterGroup] = useState<TagFilterGroup>();
   const [bannedTagsDialogOpen, setBannedTagsDialogOpen] = useState(false);
   const [browserMode, setBrowserMode] = useState(config.browserMode);
+  const [browserModePort, setBrowserModePort] = useState(config.browserModePort.toString());
   const [databaseInAppData, setDatabaseInAppData] = useState(config.databaseInAppData);
   const [flashpointPath, setFlashpointPath] = useState(window.Shared.rawFlashpointPath);
   const [isFlashpointPathValid, setIsFlashpointPathValid] = useState<boolean>();
@@ -671,6 +673,27 @@ export function ConfigPage() {
     }
   };
 
+  const onBrowserModePortChange = async (value: string) => {
+    setBrowserModePort(value);
+    const port = parseBrowserModePort(value);
+    if (port === undefined) {
+      return;
+    }
+    try {
+      await window.Shared.back.request(BackIn.UPDATE_CONFIG, {
+        browserModePort: port
+      });
+      dispatch(setMainState({
+        config: {
+          ...config,
+          browserModePort: port
+        }
+      }));
+    } catch (err) {
+      createErrorDialogWithPrefix('Failed to update config')(err);
+    }
+  };
+
   const onToggleDatabaseInAppData = async (enabled: boolean) => {
     const result = await openConfirmDialog({
       message: allStrings.dialog.restartToApplySetting,
@@ -928,6 +951,13 @@ export function ConfigPage() {
               description={strings.browserModeDesc}
               checked={browserMode}
               onToggle={onToggleBrowserMode} />
+            <ConfigBoxInput
+              title={strings.browserModePort}
+              description={strings.browserModePortDesc}
+              text={browserModePort}
+              editable={true}
+              className={parseBrowserModePort(browserModePort) === undefined ? 'browser-mode-port-input--invalid' : undefined}
+              onChange={event => onBrowserModePortChange(event.target.value)} />
             {/* Native Platforms */}
             <ConfigBoxMultiSelect
               title={strings.nativePlatforms}

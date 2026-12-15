@@ -2687,6 +2687,10 @@ body {
 .setting__row__content--input-field .input-dropdown__content {
   border: 0px;
 }
+.setting__row__content--input-field .browser-mode-port-input--invalid {
+  background-color: var(--layout__invalid-color, #840000);
+  color: #fff;
+}
 .setting__row__content--override-row {
   display: flex;
   margin-bottom: 0.35rem;

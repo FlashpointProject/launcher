@@ -1495,6 +1495,7 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
       log.error('Launcher', error);
       throw error;
     }
+    state.config = newConfig;
   });
 
   state.socketServer.register(BackIn.SET_EXTENSION_ENABLED, async (event, extId, enable) => {

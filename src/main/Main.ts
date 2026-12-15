@@ -354,7 +354,7 @@ export function main(init: Init): void {
     if (opts.browserFrontend) {
       // Create headless server
       const hostname = init.args['browser-mode-host'] || 'localhost';
-      const port = init.args['browser-mode-port'] || 9000;
+      const port = init.args['browser-mode-port'] || state.config?.browserModePort || 9000;
       const url = init.args['browser-mode-url'] || `http://${hostname}:${port}/`;
       createHeadlessServer(hostname, num(port), url);
     }

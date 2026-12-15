@@ -1010,6 +1010,8 @@ declare module 'flashpoint-launcher' {
     flashpointPath: string;
     /** If the launcher should run its UI in the default web browser instead of an Electron window. */
     browserMode: boolean;
+    /** Port used by the headless server when running in browser mode. */
+    browserModePort: number;
     /** If the Flashpoint database should be stored in the user's application data directory. */
     databaseInAppData: boolean;
     /**
@@ -2025,6 +2027,8 @@ declare module 'flashpoint-launcher' {
       'flashpointPathDesc',
       'browserMode',
       'browserModeDesc',
+      'browserModePort',
+      'browserModePortDesc',
       'databaseInAppData',
       'databaseInAppDataDesc',
       'useWine',
