@@ -12,7 +12,7 @@ const UPDATE_CHECK_INTERVAL = 14 * 24 * 60 * 60 * 1000; // 2 weeks
 export async function activate(context: flashpoint.ExtensionContext): Promise<void> {
   // const registerSub = (d: flashpoint.Disposable) => { flashpoint.registerDisposable(context.subscriptions, d); };
   const baseDataPath = path.resolve(flashpoint.config.flashpointPath, 'Data', 'Ruffle');
-  const ruffleWebLatestDir = path.join(baseDataPath, 'webhosted', 'latest');
+  const ruffleWebLatestDir = path.join(flashpoint.extensionPath, 'static', 'ruffle', 'webhosted', 'latest');
   const ruffleStandaloneLatestDir = path.join(baseDataPath, 'standalone', 'latest');
 
   // Register middleware
@@ -66,6 +66,11 @@ export async function activate(context: flashpoint.ExtensionContext): Promise<vo
           config: defaultConfig.config,
         });
         return;
+      } else if (launchInfo.game.ruffleSupport.toLowerCase() === 'launcher') {
+        flashpoint.log.info('Using Launcher Embed Ruffle for supported game...');
+        launchInfo.cancelLaunch = true;
+        flashpoint.commands.openDynamicPage('ruffle/LauncherEmbedPage', launchInfo);
+        return;
       }
     }
 
@@ -101,7 +106,8 @@ export async function activate(context: flashpoint.ExtensionContext): Promise<vo
   // Only check GitHub for new releases every two weeks
   const rawLastUpdateCheck = flashpoint.getExtConfigValue('com.ruffle.last_update_check');
   const lastUpdateCheck = rawLastUpdateCheck ? Date.parse(rawLastUpdateCheck) : 0;
-  if (Date.now() - lastUpdateCheck >= UPDATE_CHECK_INTERVAL) {
+  const hasWebPlayer = fs.existsSync(path.join(ruffleWebLatestDir, 'ruffle.js'));
+  if (!hasWebPlayer || Date.now() - lastUpdateCheck >= UPDATE_CHECK_INTERVAL) {
     try {
       await checkForUpdates(ruffleStandaloneLatestDir, ruffleWebLatestDir);
       await flashpoint.setExtConfigValue('com.ruffle.last_update_check', new Date().toISOString());
@@ -144,12 +150,12 @@ async function checkForUpdates(ruffleStandaloneLatestDir: string, ruffleWebLates
   if (webAssetFile) {
     const webPublishedAt = Date.parse(webAssetFile.publishedAt);
     const rawLastWebUpdate = flashpoint.getExtConfigValue('com.ruffle.latest_web_version');
-    const lastWebUpdate = rawLastWebUpdate ? Date.parse(rawLastWebUpdate) : 0;
+    const hasWebPlayer = fs.existsSync(path.join(ruffleWebLatestDir, 'ruffle.js'));
+    const lastWebUpdate = rawLastWebUpdate && hasWebPlayer ? Date.parse(rawLastWebUpdate) : 0;
     if (webPublishedAt > lastWebUpdate) {
       flashpoint.log.info(`Found Ruffle Web Update for ${webAssetFile.publishedAt}, downloading...`);
-      downloadRuffleWeb(ruffleWebLatestDir, webAssetFile, logVoid)
-        .then(() => flashpoint.log.info('Ruffle Web Update Downloaded!'))
-        .catch((err) => flashpoint.log.error(`Error updating Ruffle Web: ${err}`));
+      await downloadRuffleWeb(ruffleWebLatestDir, webAssetFile, logVoid);
+      flashpoint.log.info('Ruffle Web Update Downloaded!');
     } else {
       flashpoint.log.info('Ruffle Web already up to date.');
     }

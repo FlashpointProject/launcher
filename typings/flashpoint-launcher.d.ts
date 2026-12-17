@@ -1502,6 +1502,8 @@ declare module 'flashpoint-launcher' {
     activeData: GameData | null;
     launchInfo: LaunchInfo;
     override: GameLaunchOverride;
+    /** Set by an onWillLaunch listener to handle launch without the normal runner doing it */
+    cancelLaunch?: boolean;
   };
 
   type LaunchInfo = {

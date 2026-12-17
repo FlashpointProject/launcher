@@ -130,6 +130,7 @@ const selectRemoteModules = createSelector(
 
 export function App() {
   const location = useLocation();
+  const navigate = useNavigate();
   const lastLoc = React.useRef<string>(null);
   const contentRef = React.useRef(null);
   const dispatch = useAppDispatch();
@@ -220,7 +221,7 @@ export function App() {
 
   if (!isInitDone) {
     setIsInitDone(true);
-    initApp(dispatch);
+    initApp(dispatch, navigate);
   }
 
   const getGameBrowserDivWidth = () => {
@@ -519,7 +520,7 @@ function addExtIntercepts() {
   } satisfies typeof import('flashpoint-launcher-renderer-ext/actions/preferences');
 }
 
-function initApp(dispatch: AppDispatch) {
+function initApp(dispatch: AppDispatch, navigate: ReturnType<typeof useNavigate>) {
   addExtIntercepts();
 
   window.setExtOrderables = ((cb) => {
@@ -596,10 +597,10 @@ function initApp(dispatch: AppDispatch) {
     };
   }
 
-  registerWebsocketListeners(dispatch);
+  registerWebsocketListeners(dispatch, navigate);
 }
 
-function registerWebsocketListeners(dispatch: AppDispatch) {
+function registerWebsocketListeners(dispatch: AppDispatch, navigate: ReturnType<typeof useNavigate>) {
   const onDatabaseLoaded = async () => {
     const playlists = await window.Shared.back.request(BackIn.GET_PLAYLISTS);
     if (playlists) {
@@ -1068,6 +1069,7 @@ function registerWebsocketListeners(dispatch: AppDispatch) {
 
   window.Shared.back.register(BackOut.OPEN_DYNAMIC_PAGE, async (event, name, props) => {
     dispatch(openDynamicPage({ name, props }));
+    navigate(Paths.DYNAMIC);
   });
 
   window.Shared.back.register(BackOut.UPDATE_EXTENSION_STATE, async (event, extId, enabled) => {

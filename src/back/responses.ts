@@ -772,6 +772,9 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
       const gameLaunchInfo = await contentRunner.prepareGame(game, false);
       gameLaunchInfo.override = override;
       await state.apiEmitters.games.onWillLaunchGame.fire(gameLaunchInfo);
+      if (gameLaunchInfo.cancelLaunch) {
+        return;
+      }
 
       // Set the requested server up
       const server = gameLaunchInfo.server || state.preferences.server;

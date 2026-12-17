@@ -130,7 +130,7 @@ export namespace GameLauncher {
    * @param curation Is a curation game
    * @param serverOverride Change active server for this game launch only
    */
-  export async function launchGame(opts: LaunchGameOpts, onWillEvent: ApiEmitterFirable<GameLaunchInfo>, curation: boolean, serverOverride?: string): Promise<void> {
+  export async function launchGame(opts: LaunchGameOpts, onWillEvent: ApiEmitterFirable<GameLaunchInfo>, curation: boolean, serverOverride?: string): Promise<boolean> {
     await checkAndInstallPlatform(opts.game.detailedPlatforms!, opts.state, opts.openDialog);
     // Handle any special game data actions
     const gameData = !curation ? (opts.game.activeDataId ? await fpDatabase.findGameDataById(opts.game.activeDataId) : null) : null;
@@ -167,20 +167,26 @@ export namespace GameLauncher {
       }
     }
     // Launch game callback
-    const launchCb = async (launchInfo: GameLaunchInfo): Promise<void> =>  {
+    const launchCb = async (launchInfo: GameLaunchInfo): Promise<boolean> =>  {
       /**
        * Order
        * - API listeners
        * - Middleware
        * - Handle game data params
        */
+      let launched = false;
       await onWillEvent.fire(launchInfo)
       .then(async () => {
+        if (launchInfo.cancelLaunch) {
+          return;
+        }
+
         // Handle middleware
         await handleGameDataParams(opts, serverOverride, launchInfo.activeData ? launchInfo.activeData : undefined);
 
         const command: string = createLaunchInfoCommand(launchInfo.launchInfo);
         const managedProc = opts.runGame(launchInfo);
+        launched = true;
         log.info(logSource,`Launch Game "${opts.game.title}" (PID: ${managedProc.getPid()}) [\n`+
                     `    applicationPath: "${launchInfo.launchInfo.gamePath}",\n`+
                     `    launchCommand:   "${metadataLaunchCommand}",\n`+
@@ -189,6 +195,7 @@ export namespace GameLauncher {
       .catch((error) => {
         log.info('Game Launcher', `Game Launch Aborted: ${error}`);
       });
+      return launched;
     };
     // Launch game
     const metadataAppPath = gameData ? gameData.applicationPath : opts.game.legacyApplicationPath;
@@ -238,18 +245,24 @@ export namespace GameLauncher {
               noshell: true,
             },
           };
-          await onWillEvent.fire(gameLaunchInfo)
+          const launched = await onWillEvent.fire(gameLaunchInfo)
           .then(() => {
+            if (gameLaunchInfo.cancelLaunch) {
+              return false;
+            }
+
             const managedProc = opts.runGame(gameLaunchInfo);
             log.info(logSource, `Launch Game "${opts.game.title}" (PID: ${managedProc.getPid()}) [\n`+
                       `    applicationPath: "${appPath}",\n`+
                       `    launchCommand:   "${metadataLaunchCommand}" ]`);
+            return true;
           })
           .catch((error) => {
             log.info('Game Launcher', `Game Launch Aborted: ${error}`);
             alert(`Game Launch Aborted: ${error}`);
+            return false;
           });
-          return;
+          return launched;
         }
 
         // Isn't a path or for browser, can't interpret
@@ -282,7 +295,7 @@ export namespace GameLauncher {
         env,
       },
     };
-    await launchCb(gameLaunchInfo);
+    return launchCb(gameLaunchInfo);
   }
 
   /**

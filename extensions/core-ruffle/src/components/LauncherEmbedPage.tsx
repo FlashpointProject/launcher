@@ -1,11 +1,14 @@
 import { GameLaunchInfo } from 'flashpoint-launcher';
+import { useNavigate } from 'flashpoint-launcher-renderer-ext/hooks';
+import { getExtensionFileURL } from 'flashpoint-launcher-renderer-ext/utils';
 import React, { useState } from 'react';
 
 export default function LauncherEmbedPage(props: GameLaunchInfo) {
   const [rufflePlayer, setRufflePlayer] = useState<any | undefined>(); 
   const containerRef = React.useRef<HTMLDivElement | null>(null);
-  const navigate = window.ext.hooks.useNavigate();
-  const ruffleJsUrl = React.useMemo(() => `${window.ext.utils.getFileServerURL()}/ruffle/webhosted/latest/ruffle.js`, []);
+  const navigate = useNavigate();
+  const ruffleJsUrl = React.useMemo(() => getExtensionFileURL('system.core-ruffle', 'ruffle/webhosted/latest/ruffle.js'), []);
+  const launchCommand = props.activeData?.launchCommand ?? props.game.legacyLaunchCommand;
 
   let width: string | undefined, height: string | undefined;
   if (props.game.extData?.nga) {
@@ -29,7 +32,8 @@ export default function LauncherEmbedPage(props: GameLaunchInfo) {
       elem.onload = () => {
         console.log('js script loaded');
         if (containerRef.current && (window as any).RufflePlayer) {
-          const lc = props.activeData?.launchCommand;
+          (window as any).RufflePatched = true;
+          const lc = launchCommand;
           try {
             const ruffle = (window as any).RufflePlayer.newest();
             const player = ruffle.createPlayer();
@@ -47,7 +51,7 @@ export default function LauncherEmbedPage(props: GameLaunchInfo) {
       document.head.append(elem);
       console.log('Patched in Ruffle');
     } else if (containerRef.current && (window as any).RufflePlayer) {
-      const lc = props.activeData?.launchCommand;
+      const lc = launchCommand;
       try {
         // Clear any existing content
         containerRef.current.innerHTML = '';

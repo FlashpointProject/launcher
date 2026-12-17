@@ -4,7 +4,7 @@ import { createErrorDialog, createErrorDialogWithPrefix, createNewDialog } from 
 import { useAppDispatch, useAppSelector } from '@renderer/hooks/useAppSelector';
 import { useConfirmDialog } from '@renderer/hooks/useConfirmDialog';
 import { useLocalization } from '@renderer/hooks/useLocalization';
-import { cancelDialog, setMainState } from '@renderer/store/main/slice';
+import { cancelDialog, setExtConfigValue as setExtConfigValueAction, setMainState } from '@renderer/store/main/slice';
 import { newAppPathOverride, newBannedTag, newTagFilterGroup, removeAppPathOverride, removeBannedTag, removeTagFilterGroup, setLogoSet, setUseCustomViews, setUseStoredViews, toggleExcludedLibrary, toggleNativePlatform, updateAppPathOverride, updatePreferences, updateTagFilterGroup } from '@renderer/store/preferences/slice';
 import { GENERAL_VIEW_ID } from '@renderer/store/search/slice';
 import { BackIn } from '@shared/back/types';
@@ -70,6 +70,9 @@ export function ConfigPage() {
   const extConfigs = useAppSelector(state => state.main.extConfigs);
   const tagCategories = useAppSelector(state => state.tagCategories);
   const dispatch = useAppDispatch();
+  const setExtConfigValue = (key: string, value: any) => {
+    dispatch(setExtConfigValueAction({ key, value }));
+  };
   const { confirmDialog, openConfirmDialog } = useConfirmDialog();
   const [editingTagFilterGroupIdx, setEditingTagFilterGroupIdx] = useState<number>();
   const [editingTagFilterGroup, setEditingTagFilterGroup] = useState<TagFilterGroup>();
@@ -502,8 +505,8 @@ export function ConfigPage() {
     return contrib.value.map((config, configIdx) => {
       const propBoxes = [];
       for (const key in config.properties) {
-        const configRender = renderExtConfigProp(key, config.properties[key], extConfig[key]);
-        if (configRender) { propBoxes.push(renderExtConfigProp(key, config.properties[key], extConfig[key])); }
+        const configRender = renderExtConfigProp(key, config.properties[key], extConfig[key], setExtConfigValue);
+        if (configRender) { propBoxes.push(configRender); }
       }
       if (propBoxes.length > 0) {
         return (
@@ -1157,11 +1160,7 @@ export function ConfigPage() {
   );
 }
 
-function setExtConfigValue(key: string, value: any): void {
-  return window.Shared.back.send(BackIn.SET_EXT_CONFIG_VALUE, key, value);
-}
-
-function renderExtConfigProp(key: string, prop: ExtConfigurationProp, value: any): React.JSX.Element | undefined {
+function renderExtConfigProp(key: string, prop: ExtConfigurationProp, value: any, setExtConfigValue: (key: string, value: any) => void): React.JSX.Element | undefined {
   switch (prop.type) {
     case 'button': {
       return (

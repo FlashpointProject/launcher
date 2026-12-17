@@ -377,12 +377,14 @@ export async function launchCuration(curation: LoadedCuration, symlinkCurationCo
   if (opts.autoClearWininetCache) {
     clearWininetCache();
   }
-  await GameLauncher.launchGame({
+  const launched = await GameLauncher.launchGame({
     ...opts,
     game: game
   },
   onWillEvent, true, serverOverride);
-  await onDidEvent.fire(game);
+  if (launched) {
+    await onDidEvent.fire(game);
+  }
 }
 
 /**
