@@ -116,6 +116,11 @@ export function CuratePage() {
     window.Shared.back.send(BackIn.CURATE_SCAN_NEW_CURATIONS);
   };
 
+  const onClearWininetCache = () => {
+    window.Shared.back.request(BackIn.CLEAR_WININET_CACHE)
+    .catch(createErrorDialogWithPrefix('Failed to clear WinINet cache'));
+  };
+
   const onLoadCuration = async () => {
     if (window.electronAPI !== undefined) {
       window.electronAPI.showOpenDialog({
@@ -699,6 +704,11 @@ export function CuratePage() {
             disabled={disabled || (!curation.game.launchCommand?.endsWith('.swf') && !curation.game.ruffleSupport)}
             value={(curation?.game.ruffleSupport) ? strings.browse.runWithRuffle : strings.browse.runWithRuffleUnsupported}
             onClick={() => onRunCurationOverride('ruffle')}/>
+          <SimpleButton
+            className='curate-page__right--button'
+            value={strings.config.clearWininetCache}
+            title={strings.config.clearWininetCacheDesc}
+            onClick={onClearWininetCache}/>
           <div className='curate-page__right--checkbox'>
             <div>{strings.curate.symlinkCurationContent}</div>
             <CheckBox

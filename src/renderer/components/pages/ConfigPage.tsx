@@ -1062,6 +1062,11 @@ export function ConfigPage() {
               description={strings.followFileServerSymlinksDesc}
               checked={preferences.followFileServerSymlinks}
               onToggle={onSetPreferenceFactory('followFileServerSymlinks')} />
+            <ConfigBoxCheckbox
+              title={strings.autoClearWininetCache}
+              description={strings.autoClearWininetCacheDesc}
+              checked={preferences.autoClearWininetCache}
+              onToggle={onSetPreferenceFactory('autoClearWininetCache')} />
             {/* Server */}
             <ConfigBoxSelect
               title={strings.server}
