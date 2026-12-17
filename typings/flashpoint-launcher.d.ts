@@ -1189,6 +1189,8 @@ declare module 'flashpoint-launcher' {
     gameDataSources: GameDataSource[];
     /** Game Metadata sources */
     gameMetadataSources: GameMetadataSource[];
+    /** Frequency for automatically applying available metadata updates. */
+    automaticMetadataUpdates: MetadataUpdateFrequency;
     /** Name of the Server process to run */
     server: string;
     /** Name of the Server to use when running curations */
@@ -1324,6 +1326,8 @@ declare module 'flashpoint-launcher' {
     games: MetadataUpdateInfo;
     fpfssUrl?: string;
   }
+
+  type MetadataUpdateFrequency = 'never' | 'everyLaunch' | 'daily' | 'weekly' | 'monthly';
 
   type MetadataUpdateInfo = {
     actualUpdateTime: string;
@@ -1983,6 +1987,13 @@ declare module 'flashpoint-launcher' {
       'loadViewsTextDesc',
       'defaultOpeningPage',
       'defaultOpeningPageDesc',
+      'automaticMetadataUpdates',
+      'automaticMetadataUpdatesDesc',
+      'metadataUpdateNever',
+      'metadataUpdateEveryLaunch',
+      'metadataUpdateDaily',
+      'metadataUpdateWeekly',
+      'metadataUpdateMonthly',
       'restoreSearchViews',
       'restoreSearchViewsDesc',
       'useSelectedGameScroll',

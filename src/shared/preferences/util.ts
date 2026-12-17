@@ -32,6 +32,13 @@ const { num, str } = Coerce;
 export const DOWNLOAD_WORKER_COUNT_MIN = 1;
 export const DOWNLOAD_WORKER_COUNT_MAX = 12;
 export const DEFAULT_DOWNLOAD_WORKER_COUNT = 4;
+export const AUTOMATIC_METADATA_UPDATE_FREQUENCIES: AppPreferencesData['automaticMetadataUpdates'][] = [
+  'never',
+  'everyLaunch',
+  'daily',
+  'weekly',
+  'monthly',
+];
 
 export function normalizeDownloadWorkerCount(value: number): number {
   const count = Number.isFinite(value) ? Math.round(value) : DEFAULT_DOWNLOAD_WORKER_COUNT;
@@ -132,6 +139,7 @@ export const defaultPreferencesData: Readonly<AppPreferencesData> = Object.freez
   },
   gameDataSources: [],
   gameMetadataSources: [],
+  automaticMetadataUpdates: 'never',
   enablePlaytimeTracking: true,
   enablePlaytimeTrackingExtreme: true,
   enableVerboseLogging: false,
@@ -250,6 +258,7 @@ export function overwritePreferenceData(
   parser.prop('hideScreenshotSidebar',         v => source.hideScreenshotSidebar         = !!v, true);
   parser.prop('disabledExtensions',            v => source.disabledExtensions            = strArray(v), true);
   parser.prop('migration',                     v => source.migration                     = num(v), true);
+  parser.prop('automaticMetadataUpdates',      v => source.automaticMetadataUpdates      = strOpt(v, AUTOMATIC_METADATA_UPDATE_FREQUENCIES, 'never'), true);
 
   // Can't have a negative delay!
   if (source.screenshotPreviewDelay < 0) {

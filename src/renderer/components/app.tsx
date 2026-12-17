@@ -20,6 +20,7 @@ import { setTagCategories } from '@renderer/store/tagCategories/slice';
 import { addTask, setTask, setTaskBarOpen } from '@renderer/store/tasks/slice';
 import { idToGame } from '@renderer/util/async';
 import * as extUtils from '@renderer/util/ext';
+import { isAutomaticMetadataUpdateDue } from '@renderer/util/metadataUpdates';
 import { BackIn, BackInit, BackOut, FpfssActionPayload, FpfssUser } from '@shared/back/types';
 import { APP_TITLE } from '@shared/constants';
 import { getLibraryItemTitle } from '@shared/library/util';
@@ -642,15 +643,37 @@ function registerWebsocketListeners(dispatch: AppDispatch) {
     }
 
     if (prefs.gameMetadataSources.length > 0) {
-      for (const source of prefs.gameMetadataSources) {
+      const preUpdateResults = await Promise.allSettled(prefs.gameMetadataSources.map(source =>
         window.Shared.back.request(BackIn.PRE_UPDATE_INFO, source)
-        .then((total) => {
-          console.log('found ' + total + ' updates');
+      ));
+      let allPreUpdateInfoReceived = true;
+      for (let i = 0; i < preUpdateResults.length; i++) {
+        const result = preUpdateResults[i];
+        const source = prefs.gameMetadataSources[i];
+        if (result.status === 'fulfilled') {
+          console.log('found ' + result.value + ' updates');
           dispatch(setUpdateInfo({
             id: source.id,
-            total
+            total: result.value
           }));
-        });
+        } else {
+          allPreUpdateInfoReceived = false;
+          window.log.error('Launcher', `Failed to check metadata updates for ${source.name}: ${String(result.reason)}`);
+        }
+      }
+
+      if (allPreUpdateInfoReceived && isAutomaticMetadataUpdateDue(prefs.automaticMetadataUpdates, prefs.gameMetadataSources)) {
+        for (let i = 0; i < preUpdateResults.length; i++) {
+          const result = preUpdateResults[i];
+          const source = prefs.gameMetadataSources[i];
+          if (result.status === 'fulfilled' && result.value > 0) {
+            try {
+              await window.Shared.back.request(BackIn.SYNC_ALL, source);
+            } catch (error) {
+              window.log.error('Launcher', `Failed to automatically update metadata for ${source.name}: ${String(error)}`);
+            }
+          }
+        }
       }
     }
 

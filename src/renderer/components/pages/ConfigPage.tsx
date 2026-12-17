@@ -12,7 +12,7 @@ import { ScreenshotPreviewMode } from '@shared/BrowsePageLayout';
 import { parseBrowserModePort } from '@shared/config/util';
 import { autoCode } from '@shared/lang';
 import { Paths } from '@shared/Paths';
-import { DOWNLOAD_WORKER_COUNT_MAX, DOWNLOAD_WORKER_COUNT_MIN } from '@shared/preferences/util';
+import { AUTOMATIC_METADATA_UPDATE_FREQUENCIES, DOWNLOAD_WORKER_COUNT_MAX, DOWNLOAD_WORKER_COUNT_MIN } from '@shared/preferences/util';
 import { deepCopy } from '@shared/Util';
 import * as Coerce from '@shared/utils/Coerce';
 import { formatString } from '@shared/utils/StringFormatter';
@@ -172,6 +172,14 @@ export function ConfigPage() {
       value: '5000',
       display: formatString(strings.searchLimitValue, '5000') as string
     }
+  ];
+
+  const automaticMetadataUpdateOptions: SelectItem<AppPreferencesData['automaticMetadataUpdates']>[] = [
+    { value: 'never', display: strings.metadataUpdateNever },
+    { value: 'everyLaunch', display: strings.metadataUpdateEveryLaunch },
+    { value: 'daily', display: strings.metadataUpdateDaily },
+    { value: 'weekly', display: strings.metadataUpdateWeekly },
+    { value: 'monthly', display: strings.metadataUpdateMonthly },
   ];
 
   const autoString = formatString(strings.auto, window.Shared.initialLocaleCode) as string;
@@ -755,6 +763,17 @@ export function ConfigPage() {
               value={preferences.defaultOpeningPage}
               onChange={onSetPreferenceEventFactory('defaultOpeningPage')}
               items={defaultOpeningPageOptions} />
+            <ConfigBoxSelect
+              title={strings.automaticMetadataUpdates}
+              description={strings.automaticMetadataUpdatesDesc}
+              value={preferences.automaticMetadataUpdates}
+              onChange={event => {
+                const frequency = AUTOMATIC_METADATA_UPDATE_FREQUENCIES.find(value => value === event.target.value);
+                if (frequency) {
+                  dispatch(updatePreferences({ automaticMetadataUpdates: frequency }));
+                }
+              }}
+              items={automaticMetadataUpdateOptions} />
             {/* Use selected game scroll instead of scroll top pos */}
             {/* <ConfigBoxCheckbox
               title={strings.useSelectedGameScroll}

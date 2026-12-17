@@ -116,6 +116,7 @@ describe('PreferencesFile', () => {
           latestDeleteTime: 'tags-delete',
         },
       }],
+      automaticMetadataUpdates: 'monthly',
       singleUsePrompt: { badAntiVirus: true },
       storedViews: [{
         view: 'test-view',
