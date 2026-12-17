@@ -102,6 +102,7 @@ import { BackState, TagsFile } from './types';
 import { pathTo7zBack } from './util/SevenZip';
 import { awaitDialog, createDelayedDialog, createNewDialog } from './util/dialog';
 import { onDidUninstallGameData, onWillUninstallGameData } from './util/events';
+import { unmountAllGameServerZips } from './util/gameServer';
 import { dispose } from './util/lifecycle';
 import {
   compareSemVerVersions,
@@ -2808,6 +2809,10 @@ export function registerRequestCallbacks(state: BackState, init: () => Promise<v
 
   state.socketServer.register(BackIn.CLEAR_WININET_CACHE, async (event) => {
     clearWininetCache();
+  });
+
+  state.socketServer.register(BackIn.UNMOUNT_ALL_GAME_SERVER_ZIPS, async () => {
+    return unmountAllGameServerZips(axios);
   });
 
   state.socketServer.register(BackIn.OPTIMIZE_DATABASE, async (event) => {

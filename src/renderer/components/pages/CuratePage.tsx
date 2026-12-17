@@ -121,6 +121,18 @@ export function CuratePage() {
     .catch(createErrorDialogWithPrefix('Failed to clear WinINet cache'));
   };
 
+  const onUnmountAllGameServerZips = () => {
+    window.Shared.back.request(BackIn.UNMOUNT_ALL_GAME_SERVER_ZIPS)
+    .then((count) => {
+      if (count === 0) {
+        toast.info(strings.curate.unmountAllGameServerZipsEmpty);
+      } else {
+        toast.success(formatString(strings.curate.unmountAllGameServerZipsSuccess, String(count)));
+      }
+    })
+    .catch(createErrorDialogWithPrefix(strings.curate.unmountAllGameServerZipsFailed));
+  };
+
   const onLoadCuration = async () => {
     if (window.electronAPI !== undefined) {
       window.electronAPI.showOpenDialog({
@@ -709,6 +721,10 @@ export function CuratePage() {
             value={strings.config.clearWininetCache}
             title={strings.config.clearWininetCacheDesc}
             onClick={onClearWininetCache}/>
+          <SimpleButton
+            className='curate-page__right--button'
+            value={strings.curate.unmountAllGameServerZips}
+            onClick={onUnmountAllGameServerZips}/>
           <div className='curate-page__right--checkbox'>
             <div>{strings.curate.symlinkCurationContent}</div>
             <CheckBox

@@ -237,6 +237,7 @@ export enum BackIn {
   RELAUNCH,
 
   DOWNLOADER_CLEAR,
+  UNMOUNT_ALL_GAME_SERVER_ZIPS,
 }
 
 export enum BackOut {
@@ -493,6 +494,7 @@ export type BackInTemplate = SocketTemplate<BackIn, {
   [BackIn.DELETE_ALL_IMAGES]: () => void;
   [BackIn.OPTIMIZE_DATABASE]: () => void;
   [BackIn.CLEAR_WININET_CACHE]: () => void;
+  [BackIn.UNMOUNT_ALL_GAME_SERVER_ZIPS]: () => Promise<number>;
   [BackIn.PRE_UPDATE_INFO]: (source: GameMetadataSource) => number;
   [BackIn.CLEAR_PLAYTIME_TRACKING]: () => Promise<void>;
   [BackIn.CLEAR_PLAYTIME_TRACKING_BY_ID]: (gameId: string) => Promise<void>;
