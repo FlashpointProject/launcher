@@ -227,6 +227,7 @@ export namespace GameLauncher {
           const gameLaunchInfo: GameLaunchInfo = {
             game: opts.game,
             isCuration: curation,
+            override: opts.override,
             activeData: gameData,
             launchInfo: {
               gamePath: process.execPath,
@@ -272,6 +273,7 @@ export namespace GameLauncher {
     const gameLaunchInfo: GameLaunchInfo = {
       game: opts.game,
       isCuration: curation,
+      override: opts.override,
       activeData: gameData,
       launchInfo: {
         gamePath,

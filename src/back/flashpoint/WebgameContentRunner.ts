@@ -46,6 +46,7 @@ export const webgameContentRunner: ContentRunner = {
     return {
       game,
       isCuration,
+      override: null,
       activeData,
       launchInfo: {
         gamePath,

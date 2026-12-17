@@ -22,7 +22,24 @@ export async function activate(context: flashpoint.ExtensionContext): Promise<vo
   const webEmbedMiddleware = new RuffleWebEmbedMiddleware(path.join(baseDataPath, 'webhosted'));
   flashpoint.middleware.registerMiddleware(webEmbedMiddleware);
 
-  const handleGameLaunch = (launchInfo: flashpoint.GameLaunchInfo, curation: boolean) => {
+  const handleGameLaunch = async (launchInfo: flashpoint.GameLaunchInfo, curation: boolean) => {
+    if (launchInfo.override === 'flash') {
+      return;
+    }
+
+    if (launchInfo.override === 'ruffle') {
+      flashpoint.log.info('Using Standalone Ruffle for overridden game...');
+      const defaultConfig = standaloneMiddleware.getDefaultConfig(launchInfo.game);
+      await standaloneMiddleware.execute(launchInfo, {
+        middlewareId: '',
+        name: '',
+        enabled: true,
+        version: defaultConfig.version,
+        config: defaultConfig.config,
+      });
+      return;
+    }
+
     const supportedEnabled = flashpoint.getExtConfigValue('com.ruffle.enabled');
     const unsupportedEnabled = flashpoint.getExtConfigValue('com.ruffle.enabled-all');
 
@@ -30,7 +47,7 @@ export async function activate(context: flashpoint.ExtensionContext): Promise<vo
       if (launchInfo.game.ruffleSupport.toLowerCase() === 'standalone') {
         flashpoint.log.info('Using Standalone Ruffle for supported game...');
         const defaultConfig = standaloneMiddleware.getDefaultConfig(launchInfo.game);
-        standaloneMiddleware.execute(launchInfo, {
+        await standaloneMiddleware.execute(launchInfo, {
           middlewareId: '',
           name: '',
           enabled: true,
@@ -41,7 +58,7 @@ export async function activate(context: flashpoint.ExtensionContext): Promise<vo
       } else if (launchInfo.game.ruffleSupport.toLowerCase() === 'webhosted') {
         flashpoint.log.info('Using Web Embed Ruffle for supported game...');
         const defaultConfig = webEmbedMiddleware.getDefaultConfig(launchInfo.game);
-        webEmbedMiddleware.execute(launchInfo, {
+        await webEmbedMiddleware.execute(launchInfo, {
           middlewareId: '',
           name: '',
           enabled: true,
@@ -67,7 +84,7 @@ export async function activate(context: flashpoint.ExtensionContext): Promise<vo
       if (isFlash) {
         flashpoint.log.info('Using Standalone Ruffle for unsupported game...');
         const defaultConfig = standaloneMiddleware.getDefaultConfig(launchInfo.game);
-        standaloneMiddleware.execute(launchInfo, {
+        await standaloneMiddleware.execute(launchInfo, {
           middlewareId: '',
           name: '',
           enabled: true,

@@ -157,7 +157,7 @@ export function RightBrowseSidebarView({ view }: RightBrowseSidebarViewProps) {
   }
 
   const onGameLaunch = async (gameId: string, override: GameLaunchOverride) => {
-    launchGame(dispatch, gameId, 'flashpoint-archive');
+    launchGame(dispatch, gameId, 'flashpoint-archive', override);
   };
 
   const onDeleteSelectedGame = async () => {

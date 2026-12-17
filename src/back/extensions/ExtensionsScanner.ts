@@ -10,7 +10,7 @@ const { str, num } = Coerce;
 const fsPromises = fs.promises;
 
 export async function scanSystemExtensions(isDev: boolean, isElectron: boolean, exePath: string): Promise<IExtension[]> {
-  const extensionPath = (!isDev && isElectron) ? path.resolve(path.dirname(exePath), 'resources', 'extensions'): './extensions';
+  const extensionPath = (!isDev && isElectron) ? path.resolve(path.dirname(exePath), 'resources', 'extensions') : path.resolve('./extensions');
 
   const result = new Map<string, IExtension>();
 
@@ -28,7 +28,7 @@ export async function scanSystemExtensions(isDev: boolean, isElectron: boolean, 
         // Manifest file (package.json) exists, continue loading extension
         if (stats.isFile()) {
           await fsPromises.access(manifestPath);
-          const ext = await parseExtension(manifestPath, ExtensionType.User, extensionPath);
+          const ext = await parseExtension(manifestPath, ExtensionType.System, extensionPath);
           if (result.get(ext.id) !== undefined) {
             // An Extension with the same id has been registered earlier, latest read survives
             log.warn('Extensions', `Overriding Extension ${ext.id} with extension at "${path.join(extensionPath, filename)}"`);
@@ -36,7 +36,7 @@ export async function scanSystemExtensions(isDev: boolean, isElectron: boolean, 
           result.set(ext.id, ext);
         }
       })
-      .catch(err => log.error('Extensions', `Error loading User extension at "${filename}"\n${err}`));
+      .catch(err => log.error('Extensions', `Error loading System extension at "${filename}"\n${err}`));
     }));
   })
   .catch((error) => {

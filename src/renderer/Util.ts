@@ -6,7 +6,7 @@ import { getFileServerURL } from '@shared/Util';
 import { getGameDataFilename } from '@shared/utils/misc';
 import { VERSION } from '@shared/version';
 import _axios from 'axios';
-import { Game, Playlist, TagFilterGroup } from 'flashpoint-launcher';
+import { Game, GameLaunchOverride, Playlist, TagFilterGroup } from 'flashpoint-launcher';
 import * as path from 'path';
 import { GameGridItem } from './components/GameGridItem';
 import { GameListItem } from './components/GameListItem';
@@ -362,10 +362,10 @@ export function createDataDownload(blob: Blob, name: string) {
   URL.revokeObjectURL(url);
 }
 
-export async function launchGame(dispatch: AppDispatch, gameId: string, owner: string) {
+export async function launchGame(dispatch: AppDispatch, gameId: string, owner: string, override: GameLaunchOverride = null) {
   log.debug('Launcher', 'Launching Game - ' + gameId);
   dispatch(markGameBusy(gameId));
-  await window.Shared.back.request(BackIn.LAUNCH_GAME, gameId, owner)
+  await window.Shared.back.request(BackIn.LAUNCH_GAME, gameId, owner, override)
   .catch(createErrorDialog)
   .finally(() => {
     dispatch(unmarkGameBusy(gameId));

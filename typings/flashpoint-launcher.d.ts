@@ -1501,6 +1501,7 @@ declare module 'flashpoint-launcher' {
     server?: string;
     activeData: GameData | null;
     launchInfo: LaunchInfo;
+    override: GameLaunchOverride;
   };
 
   type LaunchInfo = {
