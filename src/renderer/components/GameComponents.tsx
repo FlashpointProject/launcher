@@ -148,13 +148,12 @@ export function GameComponentStatus(props: GameComponentProps) {
   );
 }
 
-function formatSidebarDate(date: string): string {
+export function formatSidebarDate(date: string): string {
   const d = new Date(date);
-  try {
-    return `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getDate().toString().padStart(2, '0')}`;
-  } catch {
+  if (isNaN(d.getTime())) {
     return date;
   }
+  return `${d.getUTCFullYear()}-${(d.getUTCMonth() + 1).toString().padStart(2, '0')}-${d.getUTCDate().toString().padStart(2, '0')}`;
 }
 
 export function GameComponentDates(props: GameComponentProps) {
