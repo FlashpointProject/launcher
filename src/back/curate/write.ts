@@ -60,6 +60,10 @@ export async function saveCuration(fullCurationPath: string, curation: LoadedCur
   }
 }
 
+function trim(value: string | undefined): string | undefined {
+  return value !== undefined ? value.trim() : undefined;
+}
+
 function convertEditToCurationMetaFile(curation: LoadedCuration): CurationMetaFile {
   const parsed: CurationMetaFile = {};
   const tagCategories = curation.game.tags ? curation.game.tags.map(() => {
@@ -67,31 +71,31 @@ function convertEditToCurationMetaFile(curation: LoadedCuration): CurationMetaFi
     return 'default';
   }) : [''];
   // Edit curation meta
-  parsed['Title']                = curation.game.title;
-  parsed['Alternate Titles']     = curation.game.alternateTitles;
-  parsed['Library']              = curation.game.library;
-  parsed['Series']               = curation.game.series;
-  parsed['Developer']            = curation.game.developer;
-  parsed['Publisher']            = curation.game.publisher;
-  parsed['Play Mode']            = curation.game.playMode;
-  parsed['Release Date']         = curation.game.releaseDate;
-  parsed['Version']              = curation.game.version;
-  parsed['Languages']            = curation.game.language;
-  parsed['Tags']                 = curation.game.tags ? curation.game.tags.map(t => t.name).join('; ') : '';
+  parsed['Title']                = trim(curation.game.title);
+  parsed['Alternate Titles']     = trim(curation.game.alternateTitles);
+  parsed['Library']              = trim(curation.game.library);
+  parsed['Series']               = trim(curation.game.series);
+  parsed['Developer']            = trim(curation.game.developer);
+  parsed['Publisher']            = trim(curation.game.publisher);
+  parsed['Play Mode']            = trim(curation.game.playMode);
+  parsed['Release Date']         = trim(curation.game.releaseDate);
+  parsed['Version']              = trim(curation.game.version);
+  parsed['Languages']            = trim(curation.game.language);
+  parsed['Tags']                 = curation.game.tags ? curation.game.tags.map(t => trim(t.name)).join('; ') : '';
   parsed['Tag Categories']       = tagCategories.join('; ');
-  parsed['Source']               = curation.game.source;
-  parsed['Primary Platform']     = curation.game.primaryPlatform;
-  parsed['Platforms']            = curation.game.platforms ? curation.game.platforms.map(p => p.name).join('; ') : '';
-  parsed['Status']               = curation.game.status;
-  parsed['Application Path']     = curation.game.applicationPath;
-  parsed['Launch Command']       = curation.game.launchCommand;
-  parsed['Game Notes']           = curation.game.notes;
-  parsed['Original Description'] = curation.game.originalDescription;
-  parsed['Curation Notes']       = curation.game.curationNotes;
-  parsed['UUID']                 = curation.uuid;
-  parsed['Mount Parameters']     = curation.game.mountParameters;
-  parsed['Group']                = curation.group;
-  parsed['Ruffle Support']       = curation.game.ruffleSupport;
+  parsed['Source']               = trim(curation.game.source);
+  parsed['Primary Platform']     = trim(curation.game.primaryPlatform);
+  parsed['Platforms']            = curation.game.platforms ? curation.game.platforms.map(p => trim(p.name)).join('; ') : '';
+  parsed['Status']               = trim(curation.game.status);
+  parsed['Application Path']     = trim(curation.game.applicationPath);
+  parsed['Launch Command']       = trim(curation.game.launchCommand);
+  parsed['Game Notes']           = trim(curation.game.notes);
+  parsed['Original Description'] = trim(curation.game.originalDescription);
+  parsed['Curation Notes']       = trim(curation.game.curationNotes);
+  parsed['UUID']                 = trim(curation.uuid);
+  parsed['Mount Parameters']     = trim(curation.game.mountParameters);
+  parsed['Group']                = trim(curation.group);
+  parsed['Ruffle Support']       = trim(curation.game.ruffleSupport);
   // Add-apps meta
   const parsedAddApps: CurationFormatAddApps = {};
   const addApps = curation.addApps;
@@ -99,11 +103,11 @@ function convertEditToCurationMetaFile(curation: LoadedCuration): CurationMetaFi
     for (let i = 0; i < addApps.length; i++) {
       const addApp = addApps[i];
       if (addApp.applicationPath === ':extras:') {
-        parsedAddApps['Extras'] = addApp.launchCommand;
+        parsedAddApps['Extras'] = trim(addApp.launchCommand);
       } else if (addApp.applicationPath === ':message:') {
-        parsedAddApps['Message'] = addApp.launchCommand;
+        parsedAddApps['Message'] = trim(addApp.launchCommand);
       } else {
-        let heading = addApp.heading;
+        let heading = trim(addApp.heading);
         if (heading) {
           // Check if the property name is already in use
           if (parsedAddApps[heading] !== undefined) {
@@ -120,9 +124,9 @@ function convertEditToCurationMetaFile(curation: LoadedCuration): CurationMetaFi
           }
           // Add add-app
           parsedAddApps[heading] = {
-            'Heading': addApp.heading,
-            'Application Path': addApp.applicationPath,
-            'Launch Command': addApp.launchCommand,
+            'Heading': trim(addApp.heading),
+            'Application Path': trim(addApp.applicationPath),
+            'Launch Command': trim(addApp.launchCommand),
           };
         }
       }
