@@ -38,8 +38,8 @@
     "symlinkCurationDesc": "测试展品时使用符号链接而不复制文件。更快速并且支持 MAD4FP。需要管理员权限。 ",
     "onDemandImages": "按需显示图像",
     "onDemandImagesDesc": "按需下载并保存缺失的图标与屏幕截图。",
-    "downloadWorkerCount": "Download Workers",
-    "downloadWorkerCountDesc": "Number of concurrent download workers (1-12). Workers finish their current task before reducing the count.",
+    "downloadWorkerCount": "并行下载数",
+    "downloadWorkerCountDesc": "同时执行的下载任务数（1–12）。调低数量时，多出的任务会在完成当前下载后停止。",
     "onDemandImagesEnabled": "已启用",
     "onDemandImagesEnabledDesc": "启用按需下载图标和屏幕截图。",
     "onDemandImagesCompressed": "压缩图像",
@@ -69,10 +69,10 @@
     "flashpointHeader": "Flashpoint",
     "flashpointPath": "Flashpoint 路径",
     "flashpointPathDesc": "Flashpoint 文件夹路径（可以是相对路径）",
-    "browserMode": "Browser Mode",
-    "browserModeDesc": "Run the launcher UI in your web browser instead of a desktop window. Requires restarting the launcher.",
-    "browserModePort": "Browser Mode Port",
-    "browserModePortDesc": "Webserver port used when in Browser Mode. Must be between 1024 and 65535. Changes take effect after restarting the launcher.",
+    "browserMode": "浏览器模式",
+    "browserModeDesc": "在浏览器中而不是在桌面窗口运行启动器界面。需要重启启动器。",
+    "browserModePort": "浏览器模式端口",
+    "browserModePortDesc": "在浏览器模式中使用的 Web 服务器端口。必须在 1024 和 65535 之间。重启启动器后更改生效。",
     "databaseInAppData": "Slow Drive Mode",
     "databaseInAppDataDesc": "Move the Flashpoint database to the current user's AppData folder (or OS equivalent). This can significantly speed up load and search times if Flashpoint is installed on a slower drive, but loses portability.",
     "browse": "浏览",
@@ -233,7 +233,7 @@
     "duplicateView": "创建搜索视图副本",
     "createNewView": "新建搜索视图",
     "errorLoadingServices": "加载服务时发生了错误。请查看日志了解详情。",
-    "downloadStatus": "DL: {0}/s, {1}/{2}"
+    "downloadStatus": "下载: {0}/s, {1}/{2}"
   },
   "filter": {
     "dateAdded": "添加日期",
@@ -461,7 +461,7 @@
     "deleteTagCategory": "删除标签类别",
     "locked": "处理过程中暂时锁定...",
     "filterIcon": "图标缩略图",
-    "enterTag": "Enter Tag..."
+    "enterTag": "输入标签…"
   },
   "curate": {
     "noCurationSelected": "未选择展品",
