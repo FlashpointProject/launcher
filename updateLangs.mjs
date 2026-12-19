@@ -75,7 +75,7 @@ function fillExportPattern(pattern, langInfo) {
 }
 
 const opts = {
-  minTranslation: 80,
+  minTranslation: 70,
   approvedOnly: false
 };
 
