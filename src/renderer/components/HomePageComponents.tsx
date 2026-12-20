@@ -152,7 +152,7 @@ export function HomePageComponentGotd(props: HomePageComponentProps) {
   const includedPickerDates = parsedGotdList.filter(g => window.Shared.config.data.gotdShowAll || g.date.getTime() < currentDate).map(g => new Date(g.date));
 
   if (gotdList) {
-    <HomePageBox
+    return <HomePageBox
       minimized={minimized}
       title={strings.gotdHeader}
       cssKey='gotd'
@@ -194,7 +194,7 @@ export function HomePageComponentGotd(props: HomePageComponentProps) {
                 dateFormat="yyyy-MM-dd"
                 selected={new Date(selectedGotd.date)}
                 includeDates={includedPickerDates}
-                onChange={(date) => {
+                onChange={(date: any) => {
                   if (date) {
                     const newGotd = parsedGotdList.find(g => g.date.toDateString() === date.toDateString());
                     if (newGotd) {
