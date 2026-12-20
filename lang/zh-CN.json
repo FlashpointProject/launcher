@@ -73,7 +73,7 @@
     "browserModeDesc": "在浏览器中而不是在桌面窗口运行启动器界面。需要重启启动器。",
     "browserModePort": "浏览器模式端口",
     "browserModePortDesc": "在浏览器模式中使用的 Web 服务器端口。必须在 1024 和 65535 之间。重启启动器后更改生效。",
-    "databaseInAppData": "慢速磁盘模式",
+    "databaseInAppData": "慢速驱动器模式",
     "databaseInAppDataDesc": "Move the Flashpoint database to the current user's AppData folder (or OS equivalent). This can significantly speed up load and search times if Flashpoint is installed on a slower drive, but loses portability.",
     "browse": "浏览",
     "libraries": "展馆",
