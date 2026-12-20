@@ -595,7 +595,7 @@ async function prepForInit(initConfig: BackInitArgs): Promise<void> {
   }
 
   // Check for custom version to report
-  const versionFilePath = state.isDev ? path.join(process.cwd(), 'version.txt') : path.join(state.config.flashpointPath, 'version.txt');
+  const versionFilePath = path.join(state.config.flashpointPath, 'version.txt');
   const customVersion = await fs.access(versionFilePath, fs.constants.F_OK)
   .then(async () => {
     return fs.readFile(versionFilePath, 'utf8');

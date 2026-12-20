@@ -20,15 +20,7 @@ export async function isInstalled(binaryName: string, argument = '--version'): P
   return true;
 }
 
-/**
- * If Electron is in development mode (or in release mode)
- * (This is copied straight out of the npm package 'electron-is-dev')
- */
-export const isDev: boolean = (function() {
-  const getFromEnv = parseInt(process.env.ELECTRON_IS_DEV || '', 10) === 1;
-  const isEnvSet = 'ELECTRON_IS_DEV' in process.env;
-  return isEnvSet ? getFromEnv : (process.defaultApp || /node_modules[\\/]electron[\\/]/.test(process.execPath));
-}());
+export const isDev: boolean = !app.isPackaged;
 
 /**
  * Get the path of the folder containing the config and preferences files.
