@@ -153,8 +153,8 @@ export class GameGrid<T extends Content> extends React.Component<GameGridProps<T
   };
 
   onGameDragOver = (event: React.DragEvent): void => {
-    const types = event.dataTransfer.types;
-    if (types.length === 1 && types[0] === gameDragDataType) {
+    const types = event.dataTransfer.types || [];
+    if (types.includes(gameDragDataType)) {
       // Show the "You can drop here" cursor while dragging something droppable over this element
       event.dataTransfer.dropEffect = 'copy';
       event.preventDefault();
