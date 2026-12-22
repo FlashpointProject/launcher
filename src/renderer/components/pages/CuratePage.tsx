@@ -357,12 +357,12 @@ export function CuratePage() {
   };
 
   const onOpenCurationsFolder = () => {
-    window.electronAPI?.openExternalUrl(path.join(window.Shared.config.fullFlashpointPath, 'Curations'));
+    window.electronAPI?.showFolder(path.join(window.Shared.config.fullFlashpointPath, 'Curations'));
   };
 
   const onOpenCurationFolder = () => {
     if (curation) {
-      window.electronAPI?.openExternalUrl(path.join(window.Shared.config.fullFlashpointPath, 'Curations', 'Working', curation.folder));
+      window.electronAPI?.showFolder(path.join(window.Shared.config.fullFlashpointPath, 'Curations', 'Working', curation.folder));
     }
   };
 

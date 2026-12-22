@@ -20,7 +20,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   showFolder: (path: string) => {
     path = fixPath(path);
-    ipcRenderer.send(CustomIPC.SHOW_FOLDER, path);
+    return ipcRenderer.invoke(CustomIPC.SHOW_FOLDER, path);
   },
   showOpenDialog: (opts: OpenDialogOptions) => {
     return ipcRenderer.invoke(CustomIPC.SELECT_FOLDER, opts) as Promise<string[] | undefined>;
