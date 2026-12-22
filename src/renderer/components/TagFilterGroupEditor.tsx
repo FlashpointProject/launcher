@@ -44,7 +44,8 @@ export function TagFilterGroupEditor(props: TagFilterGroupEditorProps) {
     .then((parsedTags) => {
       setParsedTagsList(parsedTags);
     });
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const onAddTag = async (name: string) => {
     const tag = await window.Shared.back.request(BackIn.GET_TAG, name) || buildPlaceholderTags([name])[0];
