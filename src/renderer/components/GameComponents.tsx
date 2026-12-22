@@ -67,7 +67,7 @@ export function GameComponentPublisher(props: GameComponentProps) {
 }
 
 export function GameComponentSource(props: GameComponentProps) {
-  const { viewId, updateGame } = props;
+  const { viewId, updateGame, editable, doSearch } = props;
   const source = useAppSelector(selectGameField(viewId, 'source'));
   const lang = useLocalization();
 
@@ -75,6 +75,7 @@ export function GameComponentSource(props: GameComponentProps) {
     header={lang.browse.source}
     text={source}
     placeholder={lang.browse.noSource}
+    onClick={() => { if (!editable) { doSearch(`source="${source}"`); }}}
     onChange={(value) => updateGame({ source: value })}
     {...props} />;
 }

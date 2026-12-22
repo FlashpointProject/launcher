@@ -14,7 +14,7 @@ export function GameComponentInputField(props: GameComponentInputFieldProps) {
         text={text}
         placeholder={placeholder}
         onChange={(event) => onChange(event.currentTarget.value)}
-        className='browse-right-sidebar__searchable'
+        className={(onClick === undefined) ? '' : 'browse-right-sidebar__searchable'}
         editable={editable}
         multiline={multiline}
         onClick={onClick} />
