@@ -5,6 +5,7 @@ import { findElementAncestor } from '../Util';
 import { TagItemContainer } from './TagItemContainer';
 import { TagListHeader } from './TagListHeader';
 import { TagListItem } from './TagListItem';
+import { SizeProvider } from './SizeProvider';
 /** A function that receives an HTML element. */
 type RefFunc<T extends HTMLElement> = (instance: T | null) => void;
 
@@ -69,23 +70,25 @@ export function TagList(props: TagListProps) {
         <AutoSizer>
           {({ width, height }) => {
             return (
-              <ArrowKeyStepper
-                mode='cells'
-                isControlled={true}
-                columnCount={1}
-                rowCount={10} >
-                {() => (
-                  <List
-                    className='tag-list simple-scroll'
-                    width={width}
-                    height={height}
-                    rowHeight={rowHeight}
-                    rowCount={tagsTotal || 0}
-                    overscanRowCount={RENDERER_OVERSCAN}
-                    rowRenderer={rowRenderer}
-                    pass_selectedId={selectedTagId} />
-                )}
-              </ArrowKeyStepper>
+              <SizeProvider height={props.rowHeight}>
+                <ArrowKeyStepper
+                  mode='cells'
+                  isControlled={true}
+                  columnCount={1}
+                  rowCount={10} >
+                  {() => (
+                    <List
+                      className='tag-list simple-scroll'
+                      width={width}
+                      height={height}
+                      rowHeight={rowHeight}
+                      rowCount={tagsTotal || 0}
+                      overscanRowCount={RENDERER_OVERSCAN}
+                      rowRenderer={rowRenderer}
+                      pass_selectedId={selectedTagId} />
+                  )}
+                </ArrowKeyStepper>
+              </SizeProvider>
             );
           }}
         </AutoSizer>
