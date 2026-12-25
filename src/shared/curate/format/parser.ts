@@ -1,6 +1,6 @@
 import { CFTokenizer, tokenToString } from './tokenizer';
 
-/** An object representation of text that follow the Curation Format. */
+/** An object representation of text that follows the Curation Format. */
 export type CurationFormatObject = {
   [key: string]: string | string[] | CurationFormatObject;
 };
@@ -151,7 +151,7 @@ function parseObject(tokens: CFTokenizer.AnyToken[], state: ParseState): Curatio
                 throw createError(
                   'Failed to assign value to identifier. '+
                   (nextToken.delta > 0)
-                    ? 'Index Token has a delta higher than 1.'
+                    ? 'Indent Token has a delta higher than 1.'
                     : 'Indent Token has a delta of 0.',
                   nextToken
                 );
