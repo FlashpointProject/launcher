@@ -96,6 +96,19 @@ export async function getGithubAsset(nameRegex: RegExp, logDev: (text: string) =
   return null;
 }
 
+/** Remove Flashpoint's bundled libraries from the environment so the host's are used */
+export function removeBundledLibraries(env: NodeJS.ProcessEnv, librariesPath: string): void {
+  for (const key of ['LD_LIBRARY_PATH', 'LIBGL_DRIVERS_PATH']) {
+    const paths = (env[key] ?? '').split(':')
+    .filter(p => p && p !== librariesPath && !p.startsWith(librariesPath + '/'));
+    if (paths.length > 0) {
+      env[key] = paths.join(':');
+    } else {
+      delete env[key];
+    }
+  }
+}
+
 export function getPlatformRegex(): RegExp {
   switch (process.platform) {
     case 'win32':

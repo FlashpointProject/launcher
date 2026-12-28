@@ -4,7 +4,7 @@ import { ConfigSchema, Game, GameLaunchInfo, GameMiddlewareConfig, GameMiddlewar
 import * as os from 'os';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { downloadFile, getGithubReleaseAsset, getPlatformRegex } from '../util';
+import { downloadFile, getGithubReleaseAsset, getPlatformRegex, removeBundledLibraries } from '../util';
 
 // Config Schema used to configure the middleware per game
 const schema: ConfigSchema = [
@@ -222,6 +222,11 @@ export class RuffleStandaloneMiddleware implements IGameMiddleware {
     }
     // Make standalone ruffle executable if not Windows
     if (executable === 'ruffle') { fs.promises.chmod(execPath, 0o775); }
+
+    // Bundled libraries break audio and GPU detection on Linux
+    if (os.platform() === 'linux') {
+      removeBundledLibraries(gameLaunchInfo.launchInfo.env, path.join(flashpoint.config.flashpointPath, 'Libraries'));
+    }
 
     // Add any configured ruffle params to the launch args
     const launchArgs = coerceToStringArray(gameLaunchInfo.launchInfo.gameArgs);
